@@ -1,0 +1,2346 @@
+/* 组件样式。设计基调：留白充足、层级靠留白和字重区分、只用一个强调色。 */
+
+/* ─────────────── 布局骨架 ─────────────── */
+
+.app-shell {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-loading {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ─────────────── 左侧导航栏 ─────────────── */
+
+.nav-rail {
+  width: 64px;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0 12px;
+  gap: 8px;
+}
+
+.nav-rail-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.nav-rail-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-brand {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: var(--text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.nav-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition: background var(--transition), color var(--transition);
+}
+
+.nav-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.nav-btn.is-active {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.nav-logout:hover {
+  color: var(--danger);
+}
+
+.nav-avatar {
+  border-radius: var(--radius-full);
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ws-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  transition: background var(--transition);
+}
+
+.ws-dot.ws-open {
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 20%, transparent);
+}
+
+.ws-dot.ws-connecting {
+  background: var(--warning);
+}
+
+.ws-dot.ws-closed {
+  background: var(--danger);
+}
+
+/* ─────────────── 聊天布局 ─────────────── */
+
+.chat-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+/* ─────────────── 会话列表 ─────────────── */
+
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sidebar-header {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.sidebar-title {
+  font-size: 19px;
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition: background var(--transition), color var(--transition);
+}
+
+.icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 31px;
+  background: var(--bg-input);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.search-box input:focus {
+  border-color: var(--brand);
+  background: var(--bg-panel);
+}
+
+.sidebar-summary {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border);
+}
+
+.conversation-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 8px 16px;
+}
+
+.conversation-item {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius);
+  text-align: left;
+  transition: background var(--transition);
+}
+
+.conversation-item:hover {
+  background: var(--bg-hover);
+}
+
+.conversation-item.is-active {
+  background: var(--brand-soft);
+}
+
+.conversation-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+}
+
+.conversation-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.conversation-name {
+  font-weight: 550;
+  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.conversation-time {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.conversation-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.conversation-preview {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.load-more {
+  width: 100%;
+  padding: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+}
+
+.load-more:hover {
+  background: var(--bg-hover);
+}
+
+/* ─────────────── 聊天面板 ─────────────── */
+
+.chat-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+}
+
+.chat-header {
+  height: var(--header-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.chat-header-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+/*
+ * 群名 + 铅笔 —— 摆一行，铅笔跟在群名右边。
+ *
+ * 明说「群名能改」。只靠 hover 变色不够 ——
+ * 不动鼠标的人根本看不出来这里能点，会以为群名是只读的。
+ */
+.group-name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.group-name-edit {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition), background var(--transition);
+}
+
+.group-name-edit:hover {
+  color: var(--brand);
+  background: var(--bg-hover);
+}
+
+.chat-subtitle {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.message-scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.message-list {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.message-row {
+  display: flex;
+  gap: 10px;
+  padding: 1px 0;
+}
+
+.message-row.is-self {
+  flex-direction: row-reverse;
+}
+
+.message-avatar-slot {
+  width: 36px;
+  flex-shrink: 0;
+}
+
+.message-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: min(68%, 560px);
+  min-width: 0;
+}
+
+.message-row.is-self .message-body {
+  align-items: flex-end;
+}
+
+.message-sender {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 0 2px;
+}
+
+.bubble {
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  word-break: break-word;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.bubble-peer {
+  background: var(--bg-hover);
+  border-top-left-radius: 4px;
+}
+
+.bubble-self {
+  background: var(--brand);
+  color: var(--text-inverse);
+  border-top-right-radius: 4px;
+}
+
+.bubble.is-pending {
+  opacity: 0.6;
+}
+
+.bubble-text {
+  font-size: 14px;
+}
+
+.bubble-image {
+  max-width: 280px;
+  max-height: 320px;
+  border-radius: var(--radius-sm);
+  display: block;
+}
+
+/* 图片按钮 —— 去掉 button 的默认外观，只留点击能力。
+ * 用 button 而不是给 img 绑 click：键盘能聚焦、Tab 能走到。
+ */
+.bubble-image-btn {
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: zoom-in;
+  line-height: 0;
+}
+
+.bubble-image-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 视频消息 —— 原生 <video>，controls 让用户自己控制播放。
+ *
+ * 宽度跟图片气泡对齐（280px），高度按 16:9 留位 ——
+ * 视频尺寸不固定，但先占住位置能避免加载时气泡反复跳动。
+ */
+.bubble-video {
+  width: 280px;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  display: block;
+  background: #000;
+  object-fit: contain;
+}
+
+/* ─────────────── 图片大图查看器 ─────────────── */
+
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(8 9 12 / 88%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  z-index: 300;
+  cursor: zoom-out;
+  animation: fade-in 130ms ease-out;
+}
+
+.lightbox-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  cursor: zoom-out;
+  box-shadow: 0 12px 48px rgb(0 0 0 / 50%);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.lightbox-close:hover {
+  background: rgb(255 255 255 / 24%);
+}
+
+/* 表情消息 —— 大号单独展示，不跟文字挤在一个气泡里。 */
+.bubble-emoji {
+  background: transparent;
+  padding: 0;
+}
+
+.bubble-emoji-text {
+  font-size: 40px;
+  line-height: 1.2;
+  display: block;
+  user-select: none;
+}
+
+.message-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 2px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.message-row.is-self .message-meta {
+  flex-direction: row-reverse;
+}
+
+.message-status {
+  color: var(--warning);
+}
+
+.date-separator {
+  text-align: center;
+  margin: 14px 0 10px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.date-separator::before,
+.date-separator::after {
+  content: '';
+  display: inline-block;
+  width: 40px;
+  height: 1px;
+  background: var(--border);
+  vertical-align: middle;
+  margin: 0 10px;
+}
+
+/* ─────────────── 输入框 ─────────────── */
+
+/* 输入区整体。两行结构：输入框一行，工具栏一行。
+ *
+ * 微信式的排布 —— 工具栏在输入框**下方**。
+ * 之前是三个图标（表情/图片/视频）跟输入框挤在同一行，
+ * 输入区宽度被吃掉一大半，写长消息时可视区窄得难受。
+ */
+.composer {
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+/* 输入框 + 工具按钮 + 发送键所在的一行。 */
+.composer-input-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* 工具按钮：表情和「+」号，在输入框右边并排（微信的排布）。 */
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  height: 40px;
+}
+
+/* 输入框左侧的工具按钮（表情 / 图片）。 */
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  height: 40px;
+}
+
+.composer-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition), color var(--transition);
+}
+
+.composer-icon-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* 面板开着时按钮保持高亮 —— 一眼能看出是自己在开着的（微信同款）。 */
+.composer-icon-btn.is-active {
+  background: var(--bg-hover);
+  color: var(--brand);
+}
+
+.composer-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 工具按钮 + 它的面板算同一块区域。
+ *
+ * 面板浮在按钮上方。区域本身要定位（面板是绝对定位，不占布局），
+ * 面板用 bottom: 100% 浮到按钮上面 —— 左右对齐按钮左边缘，
+ * 跟微信一样：表情面板的正对着表情按钮。
+ */
+.composer-tool-region {
+  position: relative;
+  flex-shrink: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+/* 「+」号点开的附件面板 —— 微信的样式：图标 + 文字，一行几个。 */
+.composer-attachment-panel {
+  position: absolute;
+  /* 浮到按钮上方。差 8px 的缝跟微信一致，面板和按钮之间不贴着。 */
+  bottom: calc(100% + 8px);
+  /* 右边缘对齐按钮 —— 面板正对着「+」号按钮，往左展开。
+     用 right 而不是 left：「+」号贴着发送键，面板往右长会顶出窗口右边被裁掉。 */
+  right: 0;
+  display: flex;
+  gap: 4px;
+  padding: 10px 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 20;
+}
+
+/* 附件面板里的一项：图标在上，文字在下。 */
+.composer-attachment-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 68px;
+  padding: 8px 4px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.composer-attachment-item:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.composer-attachment-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 附件项的图标 —— 深色圆底白图标，微信就是这个视觉。 */
+.composer-attachment-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: var(--text-tertiary);
+  color: var(--bg-panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.composer-attachment-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+/* ─────────────── 表情面板 ─────────────── */
+
+.emoji-picker {
+  position: absolute;
+  /* 浮到表情按钮上方。 */
+  bottom: calc(100% + 8px);
+  /* 右边缘对齐按钮 —— 按钮在输入框右边，面板往左展开才不会跑出窗口。
+     跟微信一致：表情面板从按钮往左铺开。 */
+  right: 0;
+  width: 320px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 20;
+  overflow: hidden;
+}
+
+.emoji-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.emoji-tab {
+  flex: 1;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-size: 17px;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity var(--transition), background var(--transition);
+}
+
+.emoji-tab:hover {
+  opacity: 0.85;
+}
+
+.emoji-tab.is-active {
+  opacity: 1;
+  background: var(--bg-hover);
+}
+
+/* 高度固定 = 面板高度不随分组变。
+ *
+ * 面板是 bottom 锚定的（锚在 .composer 上），底边固定、
+ * 顶边随内容高度浮动。分组表情数不同（48/32/24/40/32），
+ * 切到数量少的分组时网格变矮 → 整个面板变矮 → 顶边下移，
+ * 而 tab 行在顶部，跟着下移 —— 光标停在原地就落到面板外面了，
+ * mouseleave 触发，面板当场关闭。表情数最少的那个分组尤其明显。
+ *
+ * 固定高度后面板尺寸恒定，tab 行不动，光标一直在面板内。
+ */
+.emoji-grid {
+  display: grid;
+  /* minmax(0, 1fr) 而不是 1fr —— 1fr 的最小值是 auto（内容的 min-content 宽度），
+     表情字形比一列该有的宽度宽，列会被撑大，网格横向溢出，
+     最后一列的表情被裁掉一半。 */
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: 34px;
+  gap: 2px;
+  padding: 8px;
+  /* 没有全局 border-box 重置 —— 宽度要连 padding 一起算，
+     不然 320px 内容 + 16px padding 会把网格撑出面板。 */
+  box-sizing: border-box;
+  height: 236px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.emoji-item {
+  height: 34px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+}
+
+.emoji-item:hover {
+  background: var(--bg-hover);
+  transform: scale(1.15);
+}
+
+.composer-input {
+  flex: 1;
+  min-height: 40px;
+  max-height: 160px;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  outline: none;
+  resize: none;
+  line-height: 1.5;
+  font-family: inherit;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.composer-input:focus {
+  border-color: var(--brand);
+  background: var(--bg-panel);
+}
+
+/* 发送键 —— 在输入框右边，跟输入框同一行（微信的位置）。
+ *
+ * 不再跟工具栏挤在一行，工具栏现在只管附件入口。
+ */
+.composer-send {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin-bottom: 2px;
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: var(--text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition), opacity var(--transition);
+}
+
+.composer-send:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.composer-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ─────────────── 头像 ─────────────── */
+
+.avatar {
+  position: relative;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+  overflow: hidden;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-initial {
+  line-height: 1;
+}
+
+.avatar-status {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  border: 2px solid var(--bg-panel);
+}
+
+.avatar-status.is-online {
+  background: var(--success);
+}
+
+.avatar-status.is-offline {
+  background: var(--text-tertiary);
+}
+
+/* 可点的头像。悬停加一圈描边，让用户知道这里能点。 */
+.avatar.is-clickable {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.avatar.is-clickable:hover {
+  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--primary);
+}
+
+.avatar.is-clickable:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--primary);
+}
+
+/* ─────────────── 按钮 ─────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background var(--transition), color var(--transition),
+    border-color var(--transition), opacity var(--transition);
+  white-space: nowrap;
+}
+
+.btn-sm {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--brand);
+  color: var(--text-inverse);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.btn-ghost.is-danger {
+  color: var(--danger);
+  border-color: transparent;
+}
+
+.btn-ghost.is-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 85%, black);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ─────────────── 表单 ─────────────── */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/*
+ * 标签行：左边是标签，右边是备注/状态。
+ *
+ * 备注放在**同一行右边**而不是输入框下面 —— 每个字段多占一行竖向空间，
+ * 注册表单（有 6 个字段）就变得很高，得滚动才看得到提交按钮。
+ */
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+}
+
+/* 必填标记。星号紧跟文字，可选字段不标 —— 标了「（可选）」反而更吵。 */
+.field-required {
+  margin-left: 2px;
+  color: var(--danger);
+}
+
+/* 输入框下方的提示。占位与提示分两行，不挤占输入框。 */
+.field-hint {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* 表单字段的规则备注（长度、格式）。比提示更弱 —— 灰色的辅助文字。 */
+.field-note {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-tertiary);
+  /* 贴右边。flex 布局里不加这个的话，长备注会把标签挤到左边以外。 */
+  text-align: right;
+}
+
+/*
+ * 状态色用 `.field-hint.field-hint-*` 双类选择器 —— 比单类多一级特指度。
+ *
+ * 为什么：文件后面还有一条同名 `.field-hint` 规则（带 margin 和 color），
+ * 同特指度下后写的赢，那条会把状态色覆盖成灰的。
+ * 加一级特指度后状态色稳赢，不用去动那条规则（它服务的是别的组件）。
+ *
+ * 只有 taken 一种状态色 —— 「用户名可用」这种成功反馈不显示。
+ */
+.field-hint.field-hint-taken {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.field input {
+  height: 38px;
+  padding: 0 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color var(--transition), background var(--transition);
+  /* 全局没有 box-sizing 重置，默认 content-box —— 配合 width:100% 会溢出 */
+  box-sizing: border-box;
+}
+
+.field input:focus {
+  border-color: var(--brand);
+  background: var(--bg-panel);
+}
+
+/* 校验不通过 —— 边框标红。用户名已被占用时用。 */
+.field input.is-invalid,
+.field input.is-invalid:focus {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.field input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* ─────────────── 添加好友：查找结果 ─────────────── */
+
+.add-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.add-hint-error {
+  color: var(--danger);
+}
+
+.add-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 14px;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.add-result-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.add-result-name {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-result-username {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─────────────── 登录页 ─────────────── */
+
+.auth-page {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, var(--brand-softer), transparent),
+    var(--bg-app);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 32px;
+}
+
+.auth-brand {
+  text-align: center;
+  margin-bottom: 26px;
+}
+
+.auth-logo {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: var(--text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-title {
+  font-size: 21px;
+  font-weight: 650;
+  margin: 0 0 5px;
+  letter-spacing: -0.01em;
+}
+
+.auth-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.auth-error {
+  margin: -4px 0 12px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.auth-switch {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.auth-switch button {
+  color: var(--brand);
+  font-weight: 500;
+  padding: 0 2px;
+}
+
+.auth-switch button:hover {
+  text-decoration: underline;
+}
+
+/* ─────────────── 模态框 ─────────────── */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(16 18 22 / 45%);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 100;
+  animation: fade-in 130ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: min(80vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: modal-in 160ms cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+.modal-narrow {
+  max-width: 360px;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.modal-close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-form {
+  margin: 0;
+}
+
+.modal-form .field:last-child {
+  margin-bottom: 0;
+}
+
+/* ─────────────── 通用列表 / 空状态 ─────────────── */
+
+.list-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.list-empty p {
+  margin: 0 0 6px;
+}
+
+.list-empty-hint {
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.message-empty {
+  padding: 60px 20px;
+}
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  gap: 4px;
+}
+
+.empty-state-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.empty-state-title {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.empty-state-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* ─────────────── 页面（好友 / 资料） ─────────────── */
+
+.friends-page,
+.profile-page {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg-app);
+}
+
+.page-header {
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.page-title {
+  font-size: 17px;
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 12px 28px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.is-active {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+  font-weight: 550;
+}
+
+.tab-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--bg-active);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-count.is-alert {
+  background: var(--danger);
+  color: #fff;
+}
+
+.tabs-compact {
+  padding: 0;
+  margin-bottom: 14px;
+  border: none;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 2px;
+  display: inline-flex;
+}
+
+.tabs-compact .tab {
+  border: none;
+  border-radius: 6px;
+  padding: 6px 16px;
+  margin: 0;
+}
+
+.tabs-compact .tab.is-active {
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.friends-list {
+  padding: 8px 28px 32px;
+  max-width: 780px;
+}
+
+.friend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+}
+
+/*
+ * 整行主操作区 —— 点它就是发消息。
+ *
+ * 好友列表的主功能是「开聊」，不是「管理」。所以主操作占满整行，
+ * 破坏性操作（删除）收进右边的「⋯」菜单里。
+ */
+.friend-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition);
+}
+
+.friend-main:hover .friend-name {
+  color: var(--brand);
+}
+
+.friend-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.friend-name {
+  font-weight: 550;
+  transition: color var(--transition);
+}
+
+.friend-meta {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.friend-message {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.friend-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 「⋯」的定位容器 —— 菜单要相对它绝对定位。 */
+.friend-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* 平时藏起来，鼠标移到这一行才出现 —— 跟微信/Telegram 一致。 */
+.friend-menu-trigger {
+  opacity: 0;
+  transition: opacity var(--transition), background var(--transition);
+}
+
+.friend-item:hover .friend-menu-trigger,
+.friend-menu-trigger:focus-visible,
+.friend-menu-trigger[aria-expanded='true'] {
+  opacity: 1;
+}
+
+/* 悬浮菜单本体 */
+.friend-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 132px;
+  padding: 4px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.friend-menu-item {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  transition: background var(--transition), color var(--transition);
+}
+
+.friend-menu-item:hover {
+  background: var(--bg-hover);
+}
+
+.friend-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.friend-menu-item.is-danger:hover {
+  background: var(--danger-soft);
+}
+
+/* 删除确认弹窗里的正文 */
+.confirm-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.profile-page {
+  padding-bottom: 32px;
+}
+
+.profile-card {
+  max-width: 620px;
+  margin: 20px 28px;
+  padding: 22px 24px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/*
+ * 头图区 —— 大头像 + 昵称。
+
+ * 头像右下角挂一个「相机」角标：明说「点这里能换头像」，
+ * 比让用户自己猜大头像可不可点强（微信、Instagram 都是这么做的）。
+ */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  max-width: 620px;
+  margin: 24px 28px 8px;
+  padding: 26px 24px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* 头像 + 相机角标的定位容器 */
+.profile-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+  /* 给角标留出位置 —— 否则角标会压在头像首字上。 */
+  padding: 4px;
+  margin: -4px;
+}
+
+/*
+ * 头像右下角的相机角标 —— 群头像和个人头像共用一套。
+ *
+ * 两处交互完全一样（都是「点这里能换头像」），样式也该一样 ——
+ * 分成两套 class 迟早会走偏。尺寸用 modifier 区分。
+ */
+.avatar-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-inverse);
+  background: var(--brand);
+  border: 2px solid var(--bg-panel);
+  border-radius: var(--radius-full);
+  transition: background var(--transition), transform var(--transition);
+}
+
+.avatar-badge:hover:not(:disabled) {
+  background: var(--brand-hover);
+  transform: scale(1.06);
+}
+
+.avatar-badge:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 尺寸：聊天头部的群头像小，角标跟着小，不然一个大蓝点盖住半个头像。 */
+.avatar-badge.is-sm {
+  width: 18px;
+  height: 18px;
+}
+
+.avatar-badge.is-md {
+  width: 22px;
+  height: 22px;
+}
+
+.avatar-badge.is-lg {
+  width: 28px;
+  height: 28px;
+}
+
+/* 头像 + 角标的定位容器 —— 给角标留出位置，不然会压在头像首字上。 */
+.group-avatar-wrap,
+.profile-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+  padding: 3px;
+  margin: -3px;
+}
+
+.profile-avatar-wrap {
+  padding: 4px;
+  margin: -4px;
+}
+
+.profile-nickname {
+  margin: 0 0 2px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/*
+ * 头像旁边的昵称 —— 直接点就变输入框。
+ *
+ * 昵称是「我是谁」的主标识，就摆在头像旁边。想改昵称的人第一眼看的就是
+ * 这里，不该还要往下翻到「个人资料」区去找。
+ */
+.profile-nickname.is-editable {
+  display: inline-block;
+  cursor: text;
+  border-radius: 4px;
+  padding: 0 6px;
+  margin-left: -6px;
+  transition: background-color 0.12s;
+}
+
+.profile-nickname.is-editable:hover {
+  background: var(--bg-hover);
+}
+
+/* 就地编辑昵称的输入框 */
+.profile-nickname-input {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 0 2px;
+  padding: 1px 6px;
+  margin-left: -6px;
+  font-size: 20px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--bg-panel);
+  border: 1px solid var(--brand);
+  border-radius: 4px;
+  outline: none;
+}
+
+/* 头像旁边的昵称 + 铅笔 —— 摆一行，铅笔跟在昵称右边 */
+.profile-nickname-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.profile-username {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.profile-joined {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* 分区标题 —— 「个人资料」「设置」 */
+.profile-section {
+  max-width: 620px;
+  margin: 20px 28px;
+}
+
+.profile-section-title {
+  margin: 0 0 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+
+.profile-fields,
+.profile-settings {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/*
+ * 一行资料 —— 点哪改哪。
+ *
+ * 不用「编辑资料」模式开关：社交软件都是逐字段就地编辑，
+ * 用户不用先判断「我现在在不在编辑态」。
+ */
+.profile-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-field:last-child {
+  border-bottom: none;
+}
+
+.profile-field.is-editing {
+  flex-wrap: wrap;
+  background: var(--brand-softer);
+}
+
+.profile-field-label {
+  width: 72px;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/*
+ * 值本身可点 —— 点文字就进编辑。
+ *
+ * 不用另摆一个铅笔小图标要求用户精确点到 ——
+ * 直接点文字更符合直觉，跟群名那边（点标题变输入框）手感一致。
+ */
+.profile-field-value {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 7px;
+  margin-left: -7px;
+  text-align: left;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition), color var(--transition);
+}
+
+.profile-field-value:hover {
+  background: var(--bg-hover);
+  color: var(--brand);
+}
+
+.profile-field-value:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+/* 没填的值 —— 灰一点，提示「还没填」。 */
+.profile-field-value.is-empty {
+  color: var(--text-tertiary);
+}
+
+/*
+ * 铅笔图标 —— 常驻显示。
+ *
+ * 只靠 hover 变色提示「能点」是不够的：不动鼠标的人根本看不出来。
+ * 微信、QQ、LinkedIn 的资料页都摆一个常驻的铅笔。
+ */
+.profile-field-edit {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition), background var(--transition);
+}
+
+.profile-field-edit:hover {
+  color: var(--brand);
+  background: var(--bg-hover);
+}
+
+/* 就地编辑的输入框 —— 长得跟普通文字差不多，不打断视觉。 */
+.profile-field-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 9px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--bg-panel);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.profile-field-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.profile-field-btn {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  transition: background var(--transition), color var(--transition);
+}
+
+.profile-field-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.profile-field-btn.is-primary {
+  color: var(--text-inverse);
+  background: var(--brand);
+}
+
+.profile-field-btn.is-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.profile-field-btn:disabled {
+  opacity: 0.6;
+}
+
+/* 设置行 —— 带 › 的导航项 */
+.profile-setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--transition);
+}
+
+.profile-setting:last-child {
+  border-bottom: none;
+}
+
+.profile-setting:hover {
+  background: var(--bg-hover);
+}
+
+.profile-setting-icon {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+}
+
+.profile-setting-label {
+  flex: 1;
+  font-size: 14px;
+}
+
+.profile-setting-chevron {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-tertiary);
+}
+
+/* 危险操作 —— 退出登录。红色图标 + 红字，跟常规设置一眼分得开。 */
+.profile-setting.is-danger {
+  color: var(--danger);
+}
+
+.profile-setting.is-danger .profile-setting-icon {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.profile-setting.is-danger:hover {
+  background: var(--danger-soft);
+}
+
+/* ─────────────── 用户资料弹窗 ─────────────── */
+
+/* ─────────────── 用户资料弹窗 ─────────────── */
+
+.user-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.user-profile-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.user-profile-hint.is-error {
+  color: var(--danger);
+}
+
+.user-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.user-profile-identity {
+  min-width: 0;
+}
+
+.user-profile-nickname {
+  margin: 0 0 3px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.user-profile-username {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.user-profile-fields {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.user-profile-field {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.user-profile-field dt {
+  font-size: 13px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.user-profile-field dd {
+  margin: 0;
+  font-size: 13px;
+  text-align: right;
+  min-width: 0;
+}
+
+/* uid 很长，允许换行，别把弹窗撑破 */
+.user-profile-uid {
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px !important;
+  color: var(--text-tertiary);
+}
+
+/* 并排的两个输入框（手机号 / 邮箱） */
+.field-pair {
+  display: flex;
+  gap: 10px;
+}
+
+/* 每个输入框自带小标签 —— 共用一个「联系方式」标签时，
+   光靠 placeholder 分不清哪个是手机号哪个是邮箱 */
+.field-sub {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-sub-label {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.field-sub input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ─────────────── 会话详情 ─────────────── */
+
+.details-group-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.details-group-identity {
+  min-width: 0;
+}
+
+/* 群名可点就地改 —— 跟聊天头部一个手感。 */
+.details-group-name {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.details-group-name.is-editable {
+  cursor: text;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-left: -4px;
+  transition: background-color 0.12s;
+}
+
+.details-group-name.is-editable:hover {
+  background: var(--bg-hover);
+}
+
+/* 面板里的改名输入框 */
+.details-group-name-input {
+  display: block;
+  width: 100%;
+  margin: 0 0 3px;
+  padding: 2px 5px;
+  margin-left: -5px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--bg-panel);
+  border: 1px solid var(--brand);
+  border-radius: 4px;
+  outline: none;
+}
+
+.details-group-count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.details-section {
+  margin-bottom: 20px;
+}
+
+.details-section:last-child {
+  margin-bottom: 0;
+}
+
+.details-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.details-section-header h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.details-loading {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  padding: 8px 0;
+}
+
+.member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.member-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.member-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.member-name {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.member-self-tag,
+.member-owner-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--bg-active);
+  color: var(--text-secondary);
+}
+
+.member-owner-tag {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.details-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ─────────────── 新会话选择器 ─────────────── */
+
+.new-chat {
+  display: flex;
+  flex-direction: column;
+}
+
+.picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.picker-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  transition: background var(--transition);
+}
+
+.picker-item:hover {
+  background: var(--bg-hover);
+}
+
+.picker-item.is-selected {
+  background: var(--brand-soft);
+}
+
+.picker-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.checkbox.is-checked {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+/* ─────────────── Toast ─────────────── */
+
+.toast-host {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 200;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  animation: toast-in 180ms cubic-bezier(0.2, 0, 0.2, 1);
+  max-width: 380px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.toast-error {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+  color: var(--danger);
+}
+
+.toast-success {
+  border-color: color-mix(in srgb, var(--success) 40%, var(--border));
+  color: var(--success);
+}
+
+/* ─────────────── 响应式 ─────────────── */
+
+@media (max-width: 860px) {
+  .sidebar {
+    width: 260px;
+  }
+
+  .message-body {
+    max-width: 82%;
+  }
+}
+
+@media (max-width: 640px) {
+  .sidebar {
+    width: 100%;
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+  }
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
