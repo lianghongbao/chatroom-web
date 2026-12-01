@@ -194,7 +194,7 @@ npm run preview  # 预览生产构建
 公共部分在 `tests/helpers.cjs`：`BASE`、`check()`、`uiRegister()`、`finish()`。
 
 ```bash
-source tests/chromium-env.sh        # WSL 下 Playwright 缺图形库，要先补 LD_LIBRARY_PATH
+source tests/chromium-env.sh        # 补 Playwright Chromium 缺的图形库
 node tests/review.test.cjs         # 主验收流程
 node tests/profile-page.test.cjs    # 资料页
 node tests/friends-list.test.cjs    # 好友列表
@@ -204,6 +204,13 @@ node tests/image-cache.test.cjs     # 图片缓存
 
 有断言失败时退出码为 1。`group-avatar` 依赖真实的 OSS 上传和 CDN 刷新，
 离线环境下那几条会失败。
+
+`review.test.cjs` 里的重连用例要重起网关，它会在后端仓库里 build 二进制。
+后端仓库的位置从环境变量拿，默认是同级的 `../chatroom`：
+
+```bash
+CHATROOM_BACKEND_DIR=/path/to/chatroom node tests/review.test.cjs
+```
 
 后端服务用后端仓库的 `make run-all` 起，本仓库没有启后端的脚本。
 

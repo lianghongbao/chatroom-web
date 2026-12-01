@@ -6,7 +6,11 @@
 #
 # 用法： source tests/chromium-env.sh
 
-BIN=$(ls -d /home/lhb/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
+# Playwright 的浏览器缓存目录。不同机器位置不同 ——
+# 装在非默认路径时用 PLAYWRIGHT_BROWSERS_PATH 覆盖。
+PW_ROOT="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
+
+BIN=$(ls -d "$PW_ROOT"/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
 if [ -z "$BIN" ]; then
 	export LD_LIBRARY_PATH="$LD_LIBRARY_PATH"
 	return 0 2>/dev/null || exit 0
@@ -37,4 +41,4 @@ for _l in $_needs; do
 done
 _dirs=${_dirs#:}
 export LD_LIBRARY_PATH="$_dirs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-unset BIN _needs _dirs _l _p _d
+unset BIN _needs _dirs _l _p _d PW_ROOT

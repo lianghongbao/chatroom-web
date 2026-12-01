@@ -13,6 +13,7 @@
 
 const { chromium, check, uiRegister, uiUserId, finish } = require('./helpers.cjs')
 const fs = require('fs')
+const path = require('path')
 
 async function main() {
   const browser = await chromium.launch({
@@ -249,7 +250,11 @@ async function main() {
   // 网关现在在 app/ws-gateway/service 下（仓库结构改过，老路径 ws-gateway-service
   // 已经不存在了）。先 build 出二进制再跑 —— `go run` 的进程名是 "server"，
   // 后面再按端口找 PID 杀的时候不好认。
-  const GATEWAY_DIR = '/mnt/d/Learn/go-project/chatroom/app/ws-gateway/service'
+  //
+  // 后端仓库路径从环境变量拿 —— 不同机器上位置不一样，
+  // 硬编码的绝对路径换台机器就废了。
+  const BACKEND_REPO = process.env.CHATROOM_BACKEND_DIR || '../chatroom'
+  const GATEWAY_DIR = path.join(BACKEND_REPO, 'app/ws-gateway/service')
   const GATEWAY_BIN = '/tmp/cr-ws-gateway-service'
   try {
     execSync(`cd ${GATEWAY_DIR} && go build -o ${GATEWAY_BIN} ./cmd/server`, {
