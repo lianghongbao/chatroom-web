@@ -1,15 +1,21 @@
 /**
- * 聊天图片的本地缓存 —— 页面侧。
+ * 聊天图片 / 视频的本地缓存 —— 页面侧。
  *
  * 缓存本体在 Service Worker 里（public/sw.js），
  * 这一侧只做三件事：注册 worker、告诉 worker 当前是谁、清缓存。
  */
 
-/** 缓存名前缀。跟 sw.js 里的 CACHE_PREFIX 对齐。 */
+/** 图片缓存名前缀。跟 sw.js 里的 CACHE_PREFIX 对齐。 */
 const CACHE_PREFIX = 'chatroom-img-'
 
-/** 缓存桶的版本号。改了缓存结构就升版本，老桶会被 worker 清掉。 */
+/** 图片缓存桶的版本号。改了缓存结构就升版本，老桶会被 worker 清掉。 */
 const CACHE_VERSION = 'v2'
+
+/** 视频缓存名前缀。跟 sw.js 里的 VIDEO_CACHE_PREFIX 对齐。 */
+const VIDEO_CACHE_PREFIX = 'chatroom-video-'
+
+/** 视频缓存桶的版本号。跟 sw.js 里的 VIDEO_CACHE_VERSION 对齐。 */
+const VIDEO_CACHE_VERSION = 'v1'
 
 /**
  * 桶名 —— 按用户分桶。
@@ -24,6 +30,16 @@ const CACHE_VERSION = 'v2'
  */
 function cacheNameFor(userId: string): string {
   return `${CACHE_PREFIX}${CACHE_VERSION}-${userId}`
+}
+
+/**
+ * 视频桶名 —— 按用户分桶，规则跟图片桶一样。
+ *
+ * 视频单独一个桶：体积和淘汰策略都跟图片不一样，
+ * 混在一个桶里的话视频会把图片全挤掉。
+ */
+function videoCacheNameFor(userId: string): string {
+  return `${VIDEO_CACHE_PREFIX}${VIDEO_CACHE_VERSION}-${userId}`
 }
 
 /**
@@ -60,11 +76,14 @@ export function syncImageCacheOwner(userId: string | null | undefined): void {
 }
 
 /**
- * 把一张加载失败的图片从本地缓存里踢掉。
+ * 把一个加载失败的媒体（图片 / 视频）从本地缓存里踢掉。
  *
- * 跨域图片在 Service Worker 里是 opaque 响应，读不到状态码 ——
- * 404 也会被当成「成功」存下来，之后每次打开都是裂图。
- * 页面这边能看见 img 的 error 事件，由它来清理。
+ * 跨域资源在 Service Worker 里是 opaque 响应，读不到状态码 ——
+ * 404 也会被当成「成功」存下来，之后每次打开都是裂图 / 播不出。
+ * 页面这边能看见 img / video 的 error 事件，由它来清理。
+ *
+ * worker 侧会同时查图片桶和视频桶 —— URL 是什么类型它不知道，
+ * 全查一遍最省事。
  */
 export function evictImage(url: string): void {
   if (!url || !('serviceWorker' in navigator)) return
@@ -89,6 +108,16 @@ export async function imageCacheCount(userId: string | null | undefined): Promis
 }
 
 /**
+ * 本地缓存里现在有几个视频 —— **只算这个用户自己的**。
+ */
+export async function videoCacheCount(userId: string | null | undefined): Promise<number> {
+  if (typeof window === 'undefined' || !('caches' in window)) return 0
+  if (!userId) return 0
+  const cache = await caches.open(videoCacheNameFor(userId))
+  return (await cache.keys()).length
+}
+
+/**
  * 清空本地图片缓存 —— **只清这个用户自己的**。
  *
  * 别的用户的缓存留着 —— 那是别人的聊天记录里的图，
@@ -98,4 +127,13 @@ export async function clearImageCache(userId: string | null | undefined): Promis
   if (typeof window === 'undefined' || !('caches' in window)) return
   if (!userId) return
   await caches.delete(cacheNameFor(userId))
+}
+
+/**
+ * 清空本地视频缓存 —— **只清这个用户自己的**。
+ */
+export async function clearVideoCache(userId: string | null | undefined): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return
+  if (!userId) return
+  await caches.delete(videoCacheNameFor(userId))
 }

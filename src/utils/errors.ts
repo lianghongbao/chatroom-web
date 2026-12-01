@@ -89,6 +89,13 @@ const REASON_MESSAGES: Record<string, string> = {
   MESSAGE_VIDEO_UPLOAD_OBJECT_NOT_FOUND: '视频还没上传完，请重试',
   MESSAGE_VIDEO_UPLOAD_OBJECT_MISMATCH: '视频大小或格式不符合要求',
   MESSAGE_VIDEO_UPLOAD_URL_INVALID: '视频地址无效，请重新上传',
+
+  // 消息状态机（撤回 / 编辑）
+  MESSAGE_REVOKED: '消息已被撤回',
+  MESSAGE_NOT_SENDER: '只能操作自己发送的消息',
+  MESSAGE_REVOKE_TIMEOUT: '超过撤回时限，这条消息无法撤回',
+  MESSAGE_EDIT_NOT_SUPPORTED: '这条消息不支持编辑',
+  MESSAGE_EDIT_TIMEOUT: '超过编辑时限，这条消息无法编辑',
 }
 
 /**

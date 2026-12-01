@@ -15,6 +15,21 @@ export const MessageType = {
 
 export type MessageType = (typeof MessageType)[keyof typeof MessageType]
 
+/**
+ * 消息状态。用 const 对象代替 enum —— tsconfig 开了 erasableSyntaxOnly。
+ *
+ * 跟后端 api/message/service/v1/message.proto 的 MessageStatus 对齐。
+ * 缺省（字段缺失）按 Normal 处理 —— 后端 protojson/encoding/json 会省略 0 值。
+ */
+export const MessageStatus = {
+  Unspecified: 0,
+  Normal: 1,
+  Revoked: 2,
+  Edited: 3,
+} as const
+
+export type MessageStatus = (typeof MessageStatus)[keyof typeof MessageStatus]
+
 /** 一条消息。 */
 export interface MessageInfo {
   id: number
@@ -23,6 +38,19 @@ export interface MessageInfo {
   type: MessageType
   content: string
   created_at: number
+  /** 消息状态。字段缺失时按 Normal 处理。 */
+  status?: MessageStatus
+  /** 撤回时间（Unix 秒）。没撤回过是 0 或字段缺失。 */
+  revoked_at?: number
+  /** 最后编辑时间（Unix 秒）。没编辑过是 0 或字段缺失。 */
+  edited_at?: number
+  /**
+   * 这条消息被读过吗。
+   *
+   * 后端 message 服务的 ListMessages 目前**还没填**这个字段，
+   * 所以线上拿到的多半是 undefined —— 前端按「未知」处理，不当未读渲染。
+   */
+  read?: boolean
 }
 
 /**
@@ -127,4 +155,85 @@ export function getImageUploadToken(ext: string): Promise<ImageUploadToken> {
  */
 export function getVideoUploadToken(ext: string): Promise<VideoUploadToken> {
   return post<VideoUploadToken>('message', '/video/upload_token', { ext })
+}
+
+/**
+ * 撤回一条消息。
+ *
+ * messageId 是要撤回的消息 id。只有发送者能撤回自己的消息，
+ * 且只能在发送后的一小段时间窗内（后端默认 2 分钟）。
+ *
+ * 幂等：撤回一条已撤回的消息返已撤回状态而不是报错，
+ * 所以网络抖动导致重试是安全的。
+ *
+ * 返回的是撤回后的消息 —— status 是 Revoked，content 已被后端清空。
+ */
+export function revokeMessage(messageId: number): Promise<{ message: MessageInfo }> {
+  return post<{ message: MessageInfo }>('message', '/revoke', { message_id: messageId })
+}
+
+/**
+ * 编辑一条消息的正文。
+ *
+ * messageId 是要编辑的消息 id，content 是新的正文。
+ * 只有发送者能编辑自己的消息，只有**文本**消息能编辑
+ * （图片 / 表情 / 视频的 content 是 URL 或表情字符，改了就对不上上传凭证），
+ * 且只能在时间窗内（后端默认 2 分钟）。已撤回的消息不能编辑。
+ *
+ * 编辑是覆盖不是追加。返回的是编辑后的消息 —— status 是 Edited。
+ */
+export function editMessage(messageId: number, content: string): Promise<{ message: MessageInfo }> {
+  return post<{ message: MessageInfo }>('message', '/edit', {
+    message_id: messageId,
+    content,
+  })
+}
+
+/**
+ * 标记一批消息已读。
+ *
+ * conversationId 是会话 id，upToMessageId 是「读到哪条为止」（含）——
+ * 这条及之前的消息都算已读。传 0 表示只更新回执，不定位到具体消息。
+ *
+ * clearUnread 决定要不要顺手清掉会话级未读角标。不传按 true 处理
+ * （后端 proto 里是 optional bool，缺省当 true）。
+ *
+ * 返回 (新增的回执条数, 清零后的未读数)。
+ */
+export function markMessagesRead(
+  conversationId: number,
+  upToMessageId: number,
+  clearUnread = true,
+): Promise<{ marked_count: number; unread_count: number }> {
+  return post<{ marked_count: number; unread_count: number }>('message', '/read_receipts', {
+    conversation_id: conversationId,
+    up_to_message_id: upToMessageId,
+    clear_unread: clearUnread,
+  })
+}
+
+/** 一条已读回执 —— 谁在什么时候读了这条消息。 */
+export interface ReadReceipt {
+  /** 读的人 uid。 */
+  user_id: string
+  /** 读的时间（Unix 秒）。 */
+  read_at: number
+}
+
+/**
+ * 查一条消息的已读回执。
+ *
+ * conversationId 是会话 id，messageId 是消息 id。
+ * 返回读了这条消息的成员列表（uid + 读的时间）和读的人数。
+ *
+ * 只有会话成员能查 —— 别人不能靠这个端点探测「谁看了这条消息」。
+ */
+export function getReadReceipts(
+  conversationId: number,
+  messageId: number,
+): Promise<{ receipts: ReadReceipt[]; read_count: number }> {
+  return get<{ receipts: ReadReceipt[]; read_count: number }>('message', '/read_receipts', {
+    conversation_id: conversationId,
+    message_id: messageId,
+  })
 }

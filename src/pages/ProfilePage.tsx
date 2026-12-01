@@ -8,7 +8,7 @@ import { getRefreshToken } from '../api/client'
 import * as userApi from '../api/user'
 import { errorMessage } from '../utils/errors'
 import { formatFullDateTime } from '../utils/format'
-import { clearImageCache, imageCacheCount } from '../utils/imageCache'
+import { clearImageCache, clearVideoCache, imageCacheCount, videoCacheCount } from '../utils/imageCache'
 
 /**
  * 正在就地编辑的字段。null = 没有字段在编辑。
@@ -47,13 +47,15 @@ export function ProfilePage() {
 
   // 本地缓存了几张图片 —— 设置区里那一行要显示。
   const [cachedImages, setCachedImages] = useState(0)
+  // 本地缓存了几个视频。
+  const [cachedVideos, setCachedVideos] = useState(0)
 
   // 隐藏的 file input —— 点头像时用 ref 触发它弹系统选择器。
   const fileRef = useRef<HTMLInputElement>(null)
   // 头像旁边的昵称输入框。
   const nickInputRef = useRef<HTMLInputElement>(null)
 
-  // 进来时数一下缓存里有多少张图。
+  // 进来时数一下缓存里有多少张图、几个视频。
   //
   // 依赖 user.id —— 缓存按用户分桶，换账号后数字要跟着换。
   useEffect(() => {
@@ -62,23 +64,34 @@ export function ProfilePage() {
       .catch(() => {
         // 数不出来就不显示数字，不影响别的功能。
       })
+    videoCacheCount(user?.id)
+      .then(setCachedVideos)
+      .catch(() => {
+        // 同上。
+      })
   }, [user?.id])
 
   if (!user) return null
 
   /**
-   * 清掉本地图片缓存。
+   * 清掉本地缓存（图片 + 视频）。
    *
-   * 缓存里是已经看过的聊天图片 —— 删了不影响聊天记录，
-   * 只是下次再翻到那些图要重新下载一次。
+   * 缓存里是已经看过的聊天图片和视频 —— 删了不影响聊天记录，
+   * 只是下次再翻到那些资源要重新下载一次。
    *
-   * 只清当前账号自己的桶 —— 别的账号的图不该由我替他清。
+   * 只清当前账号自己的桶 —— 别的账号的不该由我替他清。
+   *
+   * 图片和视频合在一起清：两个分开的按钮让设置区多两行，
+   * 而用户要的是同一个动作 ——「把占地方的都还给我」。
+   * 视频占得多但不单独给按钮 —— 单独清视频会让用户以为
+   * 清完视频图片还留着，不如一次清干净。
    */
-  const handleClearImageCache = async () => {
+  const handleClearCache = async () => {
     try {
-      await clearImageCache(user.id)
+      await Promise.all([clearImageCache(user.id), clearVideoCache(user.id)])
       setCachedImages(0)
-      toast('图片缓存已清理', 'success')
+      setCachedVideos(0)
+      toast('缓存已清理', 'success')
     } catch {
       toast('清理失败', 'error')
     }
@@ -428,13 +441,17 @@ export function ProfilePage() {
             <span className="profile-setting-chevron">›</span>
           </button>
           {/*
-            清理图片缓存 —— 看过的聊天图片存在浏览器本地，
+            清理本地缓存 —— 看过的聊天图片和视频存在浏览器本地，
             给用户一个自己收回空间的口子。
+
+            图片和视频合成一行：用户要的是同一个动作。
+            数量分别列在标签里，用户想只清一类时看得见差别，
+            但不用为「清视频」点两下。
 
             平时不占地方：有缓存才显示这一行。
           */}
-          {cachedImages > 0 && (
-            <button className="profile-setting" onClick={handleClearImageCache}>
+          {(cachedImages > 0 || cachedVideos > 0) && (
+            <button className="profile-setting" onClick={handleClearCache}>
               <span className="profile-setting-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 6h18" />
@@ -443,7 +460,9 @@ export function ProfilePage() {
                   <path d="M10 11v5M14 11v5" />
                 </svg>
               </span>
-              <span className="profile-setting-label">清理图片缓存（{cachedImages}）</span>
+              <span className="profile-setting-label">
+                清理缓存（{cachedImages} 图 · {cachedVideos} 视频）
+              </span>
             </button>
           )}
         </div>

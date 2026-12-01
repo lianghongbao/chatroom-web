@@ -102,6 +102,8 @@ export function ConversationList({ activeId, onSelect, onNewChat }: Conversation
             <button
               key={conversation.id}
               className={`conversation-item ${activeId === conversation.id ? 'is-active' : ''}`}
+              // data-id 给验收脚本用 —— 列表里怎么定位到某一个会话。
+              data-id={conversation.id}
               onClick={() => onSelect(conversation)}
             >
               <Avatar

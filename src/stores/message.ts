@@ -1,8 +1,8 @@
 /** 消息 store —— 历史消息 + WS 实时消息合并。 */
 import { create } from 'zustand'
 import * as messageApi from '../api/message'
-import type { MessageInfo } from '../api/message'
-import { MessageType } from '../api/message'
+import type { MessageInfo, ReadReceipt } from '../api/message'
+import { MessageStatus, MessageType } from '../api/message'
 import { wsClient } from '../api/ws'
 import type { AckData, ErrorData, MessageData } from '../api/ws'
 import { useConversationStore } from './conversation'
@@ -17,6 +17,13 @@ interface MessageState {
   cursor: Record<number, number>
   /** 发送中的消息（乐观气泡）。 */
   pending: Record<number, MessageInfo[]>
+  /**
+   * 各消息的已读回执，key 是消息 id。
+   *
+   * 消息 id 跨会话唯一 —— 后端消息 id 是全局自增的，
+   * 所以不用按会话分层。
+   */
+  receipts: Record<number, { list: ReadReceipt[]; count: number }>
 
   /** 拉第一页历史消息。 */
   load: (conversationId: number) => Promise<void>
@@ -32,20 +39,50 @@ interface MessageState {
   settleAck: (conversationId: number, messageId: number, createdAt: number) => void
   /** HTTP 兜底路径 —— 响应里直接带落库后的消息。 */
   confirm: (conversationId: number, messageId: number, confirmed: MessageInfo) => void
+  /** 撤回一条消息。 */
+  revoke: (conversationId: number, messageId: number) => Promise<void>
+  /** 编辑一条消息的正文。 */
+  edit: (conversationId: number, messageId: number, content: string) => Promise<void>
+  /** 标记消息已读（记回执 + 清未读）。 */
+  markRead: (conversationId: number, upToMessageId: number) => Promise<void>
+  /** 拉一条消息的已读回执。 */
+  loadReceipts: (conversationId: number, messageId: number) => Promise<void>
   /** 清空整个 store。 */
   reset: () => void
 }
 
-/** 消息按 id 去重。WS 推送和历史拉取可能拿到同一条。 */
+/**
+ * 消息按 id 去重。WS 推送和历史拉取可能拿到同一条。
+ *
+ * 同一条消息被两条来源命中时，**状态已变更的那份优先** ——
+ * 撤回 / 编辑过的消息要是被一份「正常」状态的历史消息覆盖，
+ * 界面上会看到刚撤回的消息又变回原样。
+ */
 function dedupe(messages: MessageInfo[]): MessageInfo[] {
-  const seen = new Set<number>()
-  const result: MessageInfo[] = []
+  const byId = new Map<number, MessageInfo>()
   for (const m of messages) {
-    if (seen.has(m.id)) continue
-    seen.add(m.id)
-    result.push(m)
+    const exists = byId.get(m.id)
+    if (!exists || isStateNewer(m, exists)) {
+      byId.set(m.id, m)
+    }
   }
-  return result.sort((a, b) => a.id - b.id)
+  return [...byId.values()].sort((a, b) => a.id - b.id)
+}
+
+/**
+ * a 的状态变更是不是比 b 新。
+ *
+ * 撤回优先于编辑优先于正常 —— 撤回的消息同时也可能带 edited_at
+ * （先编辑后撤回），但那时的最终状态是撤回。
+ */
+function isStateNewer(a: MessageInfo, b: MessageInfo): boolean {
+  const rank = (m: MessageInfo) => {
+    const status = m.status ?? MessageStatus.Normal
+    if (status === MessageStatus.Revoked) return 3
+    if (status === MessageStatus.Edited) return 2
+    return 1
+  }
+  return rank(a) > rank(b)
 }
 
 export const useMessageStore = create<MessageState>((set, get) => ({
@@ -54,6 +91,7 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   hasMore: {},
   cursor: {},
   pending: {},
+  receipts: {},
 
   async load(conversationId) {
     set((s) => ({ loading: { ...s.loading, [conversationId]: true } }))
@@ -95,8 +133,18 @@ export const useMessageStore = create<MessageState>((set, get) => ({
     }
   },
 
+  /**
+   * WS 推来一条消息。
+   *
+   * 撤回和编辑**复用同一个 message 帧** —— 后端广播时带 status，
+   * 客户端按 message_id 找到本地那条消息改状态，
+   * 而不是插一条新消息（插新消息的话列表里会出现两条一样的）。
+   *
+   * 状态缺失按正常处理 —— 网关对老消息可能不带 status。
+   */
   receive(data) {
     const cid = data.conversation_id
+    const status = (data.status ?? MessageStatus.Normal) as MessageStatus
     const message: MessageInfo = {
       id: data.message_id,
       conversation_id: cid,
@@ -105,10 +153,25 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       type: data.msg_type as MessageType,
       content: data.content,
       created_at: data.created_at,
+      status,
+      revoked_at: data.revoked_at,
+      edited_at: data.edited_at,
     }
     set((s) => {
       const list = s.byConversation[cid] ?? []
-      if (list.some((m) => m.id === message.id)) return s
+      const index = list.findIndex((m) => m.id === message.id)
+      if (index >= 0) {
+        // 本地已有这条消息 —— 状态变了就就地更新。
+        // 内容以帧里的为准：编辑后广播的是新正文。
+        const next = [...list]
+        next[index] = { ...next[index], ...message }
+        return {
+          byConversation: {
+            ...s.byConversation,
+            [cid]: next,
+          },
+        }
+      }
       return {
         byConversation: {
           ...s.byConversation,
@@ -160,6 +223,9 @@ export const useMessageStore = create<MessageState>((set, get) => ({
         type: match.type,
         content: match.content,
         created_at: createdAt,
+        status: match.status ?? MessageStatus.Normal,
+        revoked_at: match.revoked_at,
+        edited_at: match.edited_at,
       }
       const existing = s.byConversation[conversationId] ?? []
       return {
@@ -206,8 +272,128 @@ export const useMessageStore = create<MessageState>((set, get) => ({
     })
   },
 
+  /**
+   * 撤回一条消息。
+   *
+   * 撤回后消息**仍在库里**，只是内容被清空、状态改成 REVOKED ——
+   * 「这条消息存在过，但已被撤回」这个事实要保留。
+   *
+   * 网关广播排除发送方，自己撤回的消息收不到 message 帧 ——
+   * 所以这里用接口返回的消息就地更新本地那条。
+   */
+  async revoke(conversationId, messageId) {
+    const res = await messageApi.revokeMessage(messageId)
+    const updated = res.message
+    if (!updated) return
+    let isLast = false
+    set((s) => {
+      const list = s.byConversation[conversationId] ?? []
+      const index = list.findIndex((m) => m.id === updated.id)
+      if (index < 0) return s
+      isLast = index === list.length - 1
+      const next = [...list]
+      next[index] = { ...next[index], ...updated }
+      return {
+        byConversation: {
+          ...s.byConversation,
+          [conversationId]: next,
+        },
+      }
+    })
+    /*
+      会话列表的摘要也得跟着变 —— 撤回后内容没了。
+
+      只有这条是**最后一条**时才动摘要 —— 撤的是中间某条的话，
+      摘要（最后一条消息的预览）根本不受影响。
+    */
+    if (isLast) {
+      useConversationStore
+        .getState()
+        .setPreview(conversationId, '[消息已撤回]', updated.created_at)
+    }
+  },
+
+  /**
+   * 编辑一条消息的正文。
+   *
+   * 编辑是覆盖不是追加。跟撤回一样，自己编辑的消息收不到 WS 帧，
+   * 用接口返回的消息就地更新本地那条。
+   */
+  async edit(conversationId, messageId, content) {
+    const res = await messageApi.editMessage(messageId, content)
+    const updated = res.message
+    if (!updated) return
+    let isLast = false
+    set((s) => {
+      const list = s.byConversation[conversationId] ?? []
+      const index = list.findIndex((m) => m.id === updated.id)
+      if (index < 0) return s
+      isLast = index === list.length - 1
+      const next = [...list]
+      next[index] = { ...next[index], ...updated }
+      return {
+        byConversation: {
+          ...s.byConversation,
+          [conversationId]: next,
+        },
+      }
+    })
+    // 摘要跟着更新 —— 别人在会话列表里看到的是新正文。同样只动最后一条的摘要。
+    if (isLast) {
+      useConversationStore
+        .getState()
+        .setPreview(
+          conversationId,
+          messagePreviewText(updated.type, updated.content),
+          updated.created_at,
+        )
+    }
+  },
+
+  /**
+   * 标记消息已读 —— 记回执 + 清未读角标。
+   *
+   * upToMessageId 是「读到哪条为止」（含）。传 0 表示只清未读不记回执。
+   */
+  async markRead(conversationId, upToMessageId) {
+    await messageApi.markMessagesRead(conversationId, upToMessageId, true)
+    // 未读角标清掉 —— 本地也清一下，不用等下一次拉。
+    useConversationStore.getState().clearUnread(conversationId)
+  },
+
+  /**
+   * 拉一条消息的已读回执。
+   *
+   * 拉不到不影响显示 —— 回执只是锦上添花。
+   */
+  async loadReceipts(conversationId, messageId) {
+    try {
+      const res = await messageApi.getReadReceipts(conversationId, messageId)
+      set((s) => ({
+        receipts: {
+          ...s.receipts,
+          [messageId]: {
+            // protojson 会把空 repeated 整个省略 —— 拿到的可能是 undefined，
+            // 下标读它会抛 TypeError 直接白屏，所以兜成 []。
+            list: res.receipts ?? [],
+            count: res.read_count ?? 0,
+          },
+        },
+      }))
+    } catch {
+      // 回执拉不到不影响消息本身
+    }
+  },
+
   reset() {
-    set({ byConversation: {}, loading: {}, hasMore: {}, cursor: {}, pending: {} })
+    set({
+      byConversation: {},
+      loading: {},
+      hasMore: {},
+      cursor: {},
+      pending: {},
+      receipts: {},
+    })
   },
 }))
 
@@ -222,14 +408,29 @@ export function attachMessageStream(): () => void {
       const data = frame.data as MessageData
       useMessageStore.getState().receive(data)
       wsClient.trackForResume(data.conversation_id, data.message_id)
-      // 同步更新会话列表里的摘要
-      useConversationStore
-        .getState()
-        .setPreview(
-          data.conversation_id,
-          messagePreviewText(data.msg_type as MessageType, data.content),
-          data.created_at,
-        )
+      /*
+        同步更新会话列表里的摘要。
+
+        撤回 / 编辑**复用同一个 message 帧** —— 所以这条帧可能是状态变更，
+        不是新消息。这时摘要要跟着变（撤回后显示「[消息已撤回]」，
+        编辑后显示新正文），否则会话列表里留着旧内容。
+      */
+      const status = data.status ?? MessageStatus.Normal
+      /*
+        只有这条是**最后一条**时才动摘要 —— 撤的是中间某条的话，
+        摘要（最后一条消息的预览）不受影响。
+      */
+      const list = useMessageStore.getState().byConversation[data.conversation_id] ?? []
+      const isLast = list.length > 0 && list[list.length - 1].id === data.message_id
+      if (isLast) {
+        const preview =
+          status === MessageStatus.Revoked
+            ? '[消息已撤回]'
+            : messagePreviewText(data.msg_type as MessageType, data.content)
+        useConversationStore
+          .getState()
+          .setPreview(data.conversation_id, preview, data.created_at)
+      }
     } else if (frame.type === 'ack') {
       // 网关广播时排除发送方（见 ws-gateway 的 BroadcastToMembers），
       // 所以自己发的消息收不到 message 帧 —— ack 是自己这条消息落地的唯一信号。

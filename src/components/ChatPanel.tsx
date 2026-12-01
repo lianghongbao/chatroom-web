@@ -46,6 +46,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
   const addPending = useMessageStore((s) => s.addPending)
   const removePending = useMessageStore((s) => s.removePending)
   const confirm = useMessageStore((s) => s.confirm)
+  const markRead = useMessageStore((s) => s.markRead)
   const clearUnread = useConversationStore((s) => s.clearUnread)
   const setPreview = useConversationStore((s) => s.setPreview)
   const onlineMap = usePresenceStore((s) => s.online)
@@ -72,6 +73,14 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
     conversation.type === ConversationType.Single
       ? conversation.member_ids.find((id) => id !== selfId)
       : undefined
+  /*
+    会话里的对方人数 —— 已读回执的「已读 / 总数」要拿它做分母。
+
+    单聊是 1 个人。群聊是成员数减一（去掉自己）。
+    member_ids 可能是 undefined（protojson 会把空 repeated 整个省略），
+    所以要兜成 0。
+  */
+  const peerCount = Math.max(0, (conversation.member_ids?.length ?? 0) - 1)
 
   // 成员昵称/头像按下标查 —— 后端保证三个数组与 member_ids 对齐
   const profileOf = (userId: string) => {
@@ -84,6 +93,9 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
       avatar: conversation.member_avatars?.[index] ?? '',
     }
   }
+
+  // uid → 昵称。已读回执里只有 uid，得靠这个显示成昵称。
+  const nicknameOf = (userId: string) => profileOf(userId).nickname
 
   // 切会话：拉历史 + 清未读 + 问网关要成员在线状态
   useEffect(() => {
@@ -99,6 +111,42 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
       // 未读数清不掉不影响显示
     })
   }, [conversation.id, messages.length])
+
+  /*
+    记录已读回执 —— 「读到哪条为止」。
+
+    跟上面的 markReadApi 是两回事：那个只清会话级计数器（角标），
+    这个记逐条的回执（谁在什么时候读了哪几条）。后端把回执存在
+    conversation 服务，message 服务跨进程写。
+
+    依赖最后一条消息 id —— 有新消息进来就把回执推进到那条。
+  */
+  const lastMessageId = messages.length > 0 ? messages[messages.length - 1].id : 0
+  useEffect(() => {
+    if (!lastMessageId) return
+    markRead(conversation.id, lastMessageId).catch(() => {
+      // 回执记不上不影响显示
+    })
+  }, [conversation.id, lastMessageId, markRead])
+
+  /*
+    预取「最后一条自己发的消息」的已读回执。
+
+    回执是「读到第 N 条」的锚点语义 —— 真正有意义的只有最新那条。
+    不预取的话，界面上会一直显示「未读」，点开才拉到真实结果。
+  */
+  const lastOwnMessageId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].sender_id === selfId) return messages[i].id
+    }
+    return 0
+  }, [messages, selfId])
+
+  const loadReceipts = useMessageStore((s) => s.loadReceipts)
+  useEffect(() => {
+    if (!lastOwnMessageId) return
+    void loadReceipts(conversation.id, lastOwnMessageId)
+  }, [conversation.id, lastOwnMessageId, loadReceipts])
 
   // 收到新消息时滚动到底部
   useLayoutEffect(() => {
@@ -306,6 +354,9 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
                   onAvatarClick={
                     onOpenProfile ? () => onOpenProfile(message.sender_id) : undefined
                   }
+                  peerCount={peerCount}
+                  nicknameOf={nicknameOf}
+                  receiptMessageId={lastOwnMessageId}
                 />
               </div>
             )

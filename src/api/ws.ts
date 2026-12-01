@@ -29,6 +29,17 @@ export interface MessageData {
   msg_type: number
   content: string
   created_at: number
+  /**
+   * 消息状态 1=正常 2=已撤回 3=已编辑。
+   *
+   * 撤回和编辑都走**同一个** message 帧广播 —— 客户端按 message_id
+   * 找到本地那条消息改状态，不插新消息。字段缺失按正常处理。
+   */
+  status?: number
+  /** 撤回时间（Unix 秒）。0 表示没撤回。 */
+  revoked_at?: number
+  /** 最后编辑时间（Unix 秒）。0 表示没编辑。 */
+  edited_at?: number
 }
 
 /** ack 帧载荷 —— 消息已落库。 */

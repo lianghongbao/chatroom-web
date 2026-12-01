@@ -33,37 +33,83 @@ npm run dev
 - **聊天** —— WebSocket 实时收消息，历史消息游标分页（往上滚加载更早的）。
 - **断线重连补消息** —— 重连成功后发 `resume` 帧，带断线前最后一条消息 id，
   后端把断线期间漏掉的消息补回来。
+- **撤回 / 编辑** —— 自己发的消息可以撤回（2 分钟内）或编辑（仅文本）。
+  撤回后消息变成「已撤回」占位，编辑过的消息标「已编辑」。
+  对方的客户端会**实时收到**状态变更 —— 后端走同一个 `message` 帧广播，
+  前端按 `message_id` 找到本地那条消息改状态。
+- **已读回执** —— 自己发的消息旁边显示对方读没读。
+  单聊显示「已读 / 未读」，群聊显示「N/M 已读」。
 - **好友** —— 申请 / 同意 / 拒绝 / 删除，好友列表，申请收件箱。
 - **会话管理** —— 单聊、群聊，建群、加人、踢人、改群名、转让群主、解散、退群。
 - **个人资料** —— 改昵称、头像、改密、登出。
 - **在线状态** —— 导航栏底部的小圆点显示 WS 连接状态。
 
-## 图片缓存
+## 图片 / 视频缓存
 
-聊天图片存在 OSS/CDN 上。**看过的图片会缓存在浏览器本地**，再打开同一个会话
-不用重新下载 —— 断网也还能看到看过的图。
+聊天图片和视频存在 OSS/CDN 上。**看过的图片和视频会缓存在浏览器本地**，
+再打开同一个会话不用重新下载 —— 断网也还能看到看过的图。
 
 两层缓存，各管一段：
 
 | 层 | 谁负责 | 管什么 |
 |---|---|---|
 | HTTP 缓存（浏览器自带） | 服务端给响应头 | 新上传的对象带 `Cache-Control: public, max-age=31536000, immutable`，浏览器直接缓存一年 |
-| Cache Storage（Service Worker） | `public/sw.js` | 兜住老的、没有缓存头的对象；上限 60 张，超了先进先出地腾地方 |
+| Cache Storage（Service Worker） | `public/sw.js` | 兜住老的、没有缓存头的对象；图片上限 60 条、视频上限 20 条，超了先进先出地腾地方 |
 
 几个细节：
 
-- **只缓存跨域图片**（OSS / CDN）。应用自己的图片资源不缓存 —— 开发期改了
+- **只缓存跨域资源**（OSS / CDN）。应用自己的图片资源不缓存 —— 开发期改了
   资源不会被旧缓存挡住。
-- **跨域图片在 Service Worker 里是 opaque 响应**，读不到状态码，
+- **图片和视频分两个桶**（`chatroom-img-v2-{uid}` / `chatroom-video-v1-{uid}`）：
+  视频占地方得多，淘汰策略不一样 —— 混在一个桶里视频会把图片全挤掉。
+- **视频走的是另一条路**，跟图片不一样：
+  - 图片是 `<img>` 直接请求，Service Worker 拦下来存进缓存就行。
+  - 视频**不能**这么做：`<video>` 加载媒体时，Chromium 的媒体加载器会
+    **绕过 Service Worker** 直接把 `Range: bytes=0-` 发到网络层
+    （实测同一个页面上，404 的视频会走进 SW 的 fetch 事件，
+    成功的视频一次都不进）。就算拦下来也不对 ——
+    媒体加载器要能分片的 206 响应，缓存里存的是完整文件，
+    手写 Range 切片容易出「Content-Range 对不上」这类难查的问题。
+  - 所以改成：页面先 `fetch(url)`（**一定**经过 SW，命中缓存就用本地那份），
+    拿到 blob 用 `URL.createObjectURL` 喂给 `<video>`，播放走本地内存。
+    代价是整个视频要先下完才能播（不能边下边播），
+    换来的是「第二次打开同一个会话秒开」。
+- **视频用 cors 模式拉**，不是 no-cors。no-cors 拿到的是 opaque 响应，
+  body 读不到 —— 页面那边 `blob()` 出来是 0 字节，播不了。
+  cors 要求服务端发 CORS 头。
+  **CDN 的 CORS 头是写死一个 Origin 的**，不跟着请求的 Origin 走 ——
+  那个 Origin 必须在白名单里，否则 cors 拉不到，视频就只能走原始地址播、
+  进不了本地缓存。核对方法：
+
+  ```bash
+  curl -sD- -o/dev/null "<视频地址>" -H "Origin: https://chat.lamborai.com" \
+    | grep -i access-control-allow-origin
+  ```
+
+  回的 Origin 跟实际部署的域名对不上就是这个坑。
+  （OSS 桶自己的 CORS 规则是**按请求的 Origin 回**的，配置对了就没这问题。）
+- **opaque 响应不入库**：body 是空的，存进去占着配额不干活，
+  而且会把已经存好的 cors 响应顶掉 —— 之后离线打开就是播不出。
+  所以 SW 只在 `response.type !== 'opaque'` 时才写缓存。
+- **跨域资源在 Service Worker 里是 opaque 响应**，读不到状态码，
   所以「加载失败」（比如对象被删）会被当成成功缓存下来。
-  气泡里的 `<img onError>` 会通知 worker 把它踢掉 —— 否则一次 404 变成永久裂图。
+  气泡里的 `<img onError>` / `<video onError>` 会通知 worker 把它踢掉 ——
+  否则一次 404 变成永久裂图。
 - **配额按条数算**：Chromium 给每条 opaque 响应按 ~8MB 记账（防跨域体积泄漏），
   60 张 ≈ 480MB 记账，手机上还能接受。
-- 缓存是**按设备浏览器**走的，不区分账号。同一个浏览器里换账号登录，
-  之前看过的图还留着 —— 图片地址只在对应会话里出现，别的人看不到。
-- 资料页有「清理图片缓存」，随时能清空。
+- 缓存**按用户分桶**：同一个浏览器里换账号登录，上一个账号的图进不了新账号的桶。
+- 资料页有「清理缓存」一行，图片和视频一起清（标签里分别写着各有多少条）。
 
-验收脚本：`node tests/image-cache.test.cjs`（跑的是仓库里真实的 `public/sw.js`）。
+验收脚本：
+
+- `node tests/image-cache.test.cjs` —— 跑的是仓库里真实的 `public/sw.js`，
+  用本地起的服务器（照着 OSS 造的：带 CORS 头、支持 Range）。
+- `node tests/video-bubble.test.cjs` —— 走**真实 UI**：注册 → 签凭证 → 直传 OSS →
+  建会话 → 发视频消息 → 视频能播 → 进了本地缓存 → 断网还能播。
+  内嵌了一段真的能播的 WebM（973 字节）—— 塞假的会让 `<video>` 报 error，
+  缓存刚存进去就被踢掉。
+- `node tests/cdn-video-cache.test.cjs` —— 对着**真实 CDN** 再验一遍
+  （CORS 规则、Range 都是真的）。要带 `VIDEO_URL` 环境变量。
 
 ## 目录结构
 
@@ -96,6 +142,7 @@ chatroom-web/
 │   │   ├── GroupAvatarUploader.tsx  # 群头像上传
 │   │   ├── GroupNameEditor.tsx   # 群名编辑
 │   │   ├── NewChatDialog.tsx     # 新建会话弹窗
+│   │   ├── VideoBubble.tsx       # 视频气泡（走本地缓存，见 utils/videoCache.ts）
 │   │   ├── ImageLightbox.tsx     # 图片查看器
 │   │   ├── UserProfileModal.tsx  # 用户资料弹窗
 │   │   ├── Avatar.tsx            # 头像
@@ -113,16 +160,19 @@ chatroom-web/
 │       ├── errors.ts             # reason → 中文文案映射
 │       ├── conversation.ts       # 会话展示辅助（标题、头像、预览文案）
 │       ├── imageCache.ts         # 图片缓存（Service Worker 交互）
+│       ├── videoCache.ts         # 视频缓存（拉 blob 喂给 <video>）
 │       └── toast.ts              # 轻提示
 ├── public/                       # 静态资源，直接由 Vite 拷贝
-│   ├── sw.js                     # Service Worker —— 图片本地缓存
+│   ├── sw.js                     # Service Worker —— 图片 / 视频本地缓存
 │   └── favicon.svg               # 站点图标
 ├── tests/                        # 验收脚本（Chromium + CDP）
 │   ├── helpers.cjs               # 公共部分：BASE、check()、uiRegister()、finish()
 │   ├── review.test.cjs           # 主验收流程
 │   ├── friends-list.test.cjs     # 好友列表验收
 │   ├── group-avatar.test.cjs     # 群头像验收
-│   ├── image-cache.test.cjs      # 图片缓存验收
+│   ├── image-cache.test.cjs      # 图片 / 视频缓存验收
+│   ├── video-bubble.test.cjs     # 视频气泡验收（真实 UI 全流程）
+│   ├── cdn-video-cache.test.cjs  # 视频缓存验收（对着真实 CDN）
 │   ├── profile-page.test.cjs     # 资料页验收
 │   └── chromium-env.sh           # 验收环境准备
 ├── index.html                    # Vite 入口 HTML
@@ -199,11 +249,13 @@ node tests/review.test.cjs         # 主验收流程
 node tests/profile-page.test.cjs    # 资料页
 node tests/friends-list.test.cjs    # 好友列表
 node tests/group-avatar.test.cjs    # 群头像
-node tests/image-cache.test.cjs     # 图片缓存
+node tests/image-cache.test.cjs     # 图片 / 视频缓存
+node tests/video-bubble.test.cjs    # 视频气泡（真实 UI 全流程）
+node tests/cdn-video-cache.test.cjs # 视频缓存（对着真实 CDN，要带 VIDEO_URL）
 ```
 
 有断言失败时退出码为 1。`group-avatar` 依赖真实的 OSS 上传和 CDN 刷新，
-离线环境下那几条会失败。
+离线环境下那几条会失败。`video-bubble` 同样依赖真实的 OSS 上传。
 
 `review.test.cjs` 里的重连用例要重起网关，它会在后端仓库里 build 二进制。
 后端仓库的位置从环境变量拿，默认是同级的 `../chatroom`：
