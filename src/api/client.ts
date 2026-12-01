@@ -2,15 +2,13 @@
  * 后端 HTTP 客户端。
  *
  * Kratos v3 走 HTTP 时 JSON 字段名是 snake_case（json tag 用 proto 原名）。
- *
  * 成功响应没有包装层 —— handler 返回的 proto message 直接被 marshal 成响应体。
- * 错误响应走 Kratos 内置的 DefaultErrorEncoder，格式是 {code, reason, message}，
- * 业务错误码看 reason。
+ * 错误响应是 {code, reason, message}，业务错误码看 reason。
  *
  * 全站只在这里解析响应 —— 别的地方不要自己 fetch。
  */
 
-/** 错误响应体。Kratos v3 内置 DefaultErrorEncoder 的输出结构。 */
+/** 错误响应体。 */
 interface ErrorBody {
   code?: number
   reason?: string
@@ -125,7 +123,6 @@ interface RequestOptions {
 /**
  * 发一次请求。
  *
- * service 是服务名，path 是相对路径，options 是方法、请求体、查询参数。
  * 自动带 Bearer token；401 时先尝试刷新再重试一次，仍失败则抛 ApiError。
  */
 export async function request<T>(
@@ -178,9 +175,7 @@ export async function request<T>(
 /**
  * 解析错误响应体。
  *
- * 失败响应的结构是 Kratos v3 内置的 {code, reason, message}。
  * reason 是机器可读的契约字段 —— 前端按它分支，不要读 message。
- *
  * 响应体不是 JSON（网关返回的 HTML 错误页之类）时退回到通用文案，
  * 但 status 仍然准确。
  */
@@ -201,8 +196,6 @@ async function parseErrorBody(res: Response): Promise<[reason: string, message: 
  *
  * reason 是后端的跨服务契约，前端按它分支时用这个 —— 别去读
  * err.message，文案随时会改。
- *
- *   if (isReason(err, 'USER_LOGIN_LOCKED')) { ... }
  */
 export function isReason(err: unknown, reason: string): boolean {
   return err instanceof ApiError && err.reason === reason

@@ -89,7 +89,7 @@ export function ConversationList({ activeId, onSelect, onNewChat }: Conversation
           const title = conversationTitle(conversation, selfId)
           const avatar = conversationAvatar(conversation, selfId)
           const badge = unread[String(conversation.id)] ?? 0
-          // 摘要优先用本地拉的预览 —— 后端的 last_message 一直是空的
+          // 摘要优先用本地拉的预览 —— 后端的 last_message 一直是空的。
           const preview = previews[String(conversation.id)]
           const time = preview?.at || conversation.last_message_at || conversation.updated_at
           // 单聊时显示对方的在线状态；群聊没有「对方」可言

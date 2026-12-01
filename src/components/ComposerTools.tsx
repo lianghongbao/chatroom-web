@@ -6,19 +6,11 @@ import { VideoUploader } from './VideoUploader'
 /**
  * 工具栏面板的宿主。
  *
- * 行为跟微信 / QQ 一致：
+ * 关闭只由「点外面」触发，不靠鼠标移开 —— 光标停在面板上才能选表情。
+ * 判定用 document 上的 pointerdown 而不是 mouseleave：鼠标移开就关的话，
+ * 光标从按钮移到面板的途中（两者之间有缝）面板就没了。
  *
- * - 点按钮开，点同一个按钮关（切换）。
- * - 面板开着的时候，光标在面板和按钮之间来回移动**不会**关面板 ——
- *   关闭只由「点外面」触发，不靠鼠标移开。所以光标停在面板上能选表情。
- * - 面板打开时，点面板外面（含工具栏空白处、消息列表）就关。
- *
- * 「点外面关闭」用 document 上的 pointerdown 判定 —— 不用 mouseleave：
- * 鼠标移开就关的话，光标从按钮移到面板的途中（两者之间有缝）面板就没了，
- * 表情根本选不中。
- *
- * 面板和按钮在 DOM 上是父子关系（面板在按钮的容器里），
- * 所以「点外面」只要判断事件目标不在容器内就行。
+ * 面板和按钮在 DOM 上是父子关系，所以「点外面」只要判断事件目标不在容器内就行。
  */
 export function ToolPanelRegion({
   open,
@@ -43,8 +35,8 @@ export function ToolPanelRegion({
       if (e.target instanceof Node && region.contains(e.target)) return
       onClose()
     }
-    // capture 阶段：先于元素的 onClick 跑。
-    // 点按钮时事件也要被这里看到 —— 但按钮在容器内，判定为「里面」，不关。
+    // capture 阶段：先于元素的 onClick 跑。点按钮时事件也要被这里看到 ——
+    // 但按钮在容器内，判定为「里面」，不关。
     document.addEventListener('pointerdown', handlePointerDown, true)
     return () => document.removeEventListener('pointerdown', handlePointerDown, true)
   }, [open, onClose])
@@ -56,12 +48,7 @@ export function ToolPanelRegion({
   )
 }
 
-/**
- * 表情按钮。
- *
- * 点它切换表情面板的开合。面板开着的时候按钮保持高亮，
- * 跟微信一样 —— 一眼能看出面板是自己在开着的。
- */
+/** 表情按钮。点它切换面板开合，面板开着时按钮保持高亮。 */
 export function EmojiButton({
   open,
   onToggle,
@@ -88,11 +75,7 @@ export function EmojiButton({
   )
 }
 
-/**
- * 「+」号按钮。
- *
- * 跟表情按钮一样：点开点关，面板开着时按钮高亮。
- */
+/** 「+」号按钮。点开点关，面板开着时按钮高亮。 */
 export function AttachmentButton({
   open,
   onToggle,
@@ -120,7 +103,6 @@ export function AttachmentButton({
 /**
  * 「+」号面板 —— 图片、视频等附件入口。
  *
- * 微信和 Telegram 都把附件收进一个加号面板：工具栏横向空间有限，
  * 附件类型会一直加（图片、视频、文件、语音、位置…），平铺迟早放不下。
  * 收进面板后工具栏永远只有两三个按钮，输入区宽度不会被吃掉。
  */

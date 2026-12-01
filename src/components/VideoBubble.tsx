@@ -1,19 +1,11 @@
 /**
  * 视频消息气泡里的 <video>。
  *
- * 为什么不直接写 `<video src={url}>`：
- *
- * Chromium 的媒体加载器会**绕过 Service Worker** 直接发
- * `Range: bytes=0-` 请求到网络层 —— 实测（tests/image-cache.test.cjs）
- * 同一个页面上，失败的视频（404）会走进 SW 的 fetch 事件，
- * 成功的视频一次都不进。
- *
- * 也就是说直接给 src，本地缓存对视频**完全不生效**。
+ * 不直接写 `<video src={url}>` —— Chromium 的媒体加载器会**绕过 Service Worker**
+ * 直接发 `Range: bytes=0-` 请求到网络层，本地缓存对视频完全不生效。
  *
  * 所以这里先 `fetch(url)`（一定经过 SW，命中缓存就用本地那份），
- * 拿到 blob 再用 object URL 喂给 <video>。
- *
- * 代价是整个视频要先下完才能播，不能边下边播。
+ * 拿到 blob 再用 object URL 喂给 <video>。代价是整个视频要先下完才能播。
  */
 import { useEffect, useState } from 'react'
 import { cacheVideo, loadVideo } from '../utils/videoCache'
@@ -54,9 +46,8 @@ export function VideoBubble({ src }: VideoBubbleProps) {
       preload="metadata"
       playsInline
       /*
-        onError —— 加载失败（404 / 对象被删）时把这条从本地缓存里踢掉。
-        跟图片一个道理：跨域资源在 Service Worker 里读不到状态码，
-        一次 404 会被当成「成功」缓存下来，之后每次打开都播不出。
+        onError —— 加载失败时把这条从本地缓存里踢掉。跨域资源在 Service Worker 里
+        读不到状态码，一次 404 会被当成「成功」缓存下来，之后每次打开都播不出。
       */
       onError={() => evictImage(src)}
     />

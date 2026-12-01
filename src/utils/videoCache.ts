@@ -34,8 +34,7 @@ const inflight = new Map<string, Promise<string | null>>()
 /**
  * 拿到一个可以直接给 <video src> 用的地址。
  *
- * 返回 null 表示拿不到（网络失败、缓存里没有且下不下来），
- * 这时调用方应该退回用原始 URL。
+ * 返回 null 表示拿不到（网络失败、缓存里没有且下不下来），调用方应退回用原始 URL。
  */
 export async function loadVideo(url: string): Promise<string | null> {
   if (!url) return null
@@ -60,7 +59,6 @@ export async function loadVideo(url: string): Promise<string | null> {
 /** 真的去拉 —— 走 fetch，命中 SW 缓存就用本地那份。 */
 async function fetchVideo(url: string): Promise<string | null> {
   // 先试 cors —— 只有 cors 响应能读到 body。
-  //
   // OSS 桶配了 CORS 规则就会带上 `Access-Control-Allow-Origin`
   // （CDN 按配置的 Origin 回，不跟着请求走）。
   // cors 模式下 SW 存进缓存的是完整响应，命中时 body 读得到。
@@ -90,8 +88,7 @@ async function fetchVideo(url: string): Promise<string | null> {
 /**
  * 通知 Service Worker 把这个视频缓存下来。
  *
- * 跟 loadVideo 分开：缓存是「后台慢慢下」，
- * 播放是「现在就要能播」。两件事的时机不一样。
+ * 跟 loadVideo 分开：缓存是「后台慢慢下」，播放是「现在就要能播」，时机不一样。
  */
 export function cacheVideo(url: string): void {
   if (!url || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return

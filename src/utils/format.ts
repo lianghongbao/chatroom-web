@@ -80,7 +80,7 @@ export function isNewTimeGroup(prev: number, current: number): boolean {
  * 完整日期时间。timestamp 是秒级 Unix 时间戳。
  *
  * 跟 formatConversationTime 的区别：那个是「消息时间」——今天的只显示时分，
- * 因为看的人关心的是几点。这个是「加入时间」这类需要看具体日子的场合，
+ * 因为看的人关心的是几点。这个用在「加入时间」这类需要看具体日子的场合，
  * 所以始终带年月日。
  */
 export function formatFullDateTime(timestamp: number): string {

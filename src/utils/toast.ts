@@ -1,5 +1,4 @@
 /** toast 的事件总线 —— 组件订阅它来渲染。 */
-
 export type ToastKind = 'info' | 'success' | 'error'
 
 export interface ToastItem {

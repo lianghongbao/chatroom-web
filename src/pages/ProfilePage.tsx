@@ -13,8 +13,8 @@ import { clearImageCache, clearVideoCache, imageCacheCount, videoCacheCount } fr
 /**
  * 正在就地编辑的字段。null = 没有字段在编辑。
  *
- * 昵称只有一个编辑入口 —— 头图里头像旁边那个。「个人资料」区不再重复摆
- * 昵称行：同一份信息在一个页面出现两次，改完不同步就会露馅。
+ * 昵称只有一个编辑入口 —— 头图里头像旁边那个。「个人资料」区不再重复摆昵称行：
+ * 同一份信息在一个页面出现两次，改完不同步就会露馅。
  */
 type EditingField = 'nickname-hero' | 'phone' | 'email' | null
 
@@ -32,8 +32,7 @@ export function ProfilePage() {
 
   // 正在编辑的字段 + 它的草稿值。
   //
-  // 不用「编辑资料」模式开关 —— 社交软件（微信、Instagram、LinkedIn）都是
-  // 点哪改哪：点昵称那行变输入框，点手机号那行变输入框。
+  // 不用「编辑资料」模式开关 —— 社交软件都是点哪改哪。
   // 模式开关会让用户先想「我进的是编辑态吗」，逐字段编辑不用想。
   const [editing, setEditing] = useState<EditingField>(null)
   const [draft, setDraft] = useState('')
@@ -56,7 +55,6 @@ export function ProfilePage() {
   const nickInputRef = useRef<HTMLInputElement>(null)
 
   // 进来时数一下缓存里有多少张图、几个视频。
-  //
   // 依赖 user.id —— 缓存按用户分桶，换账号后数字要跟着换。
   useEffect(() => {
     imageCacheCount(user?.id)
@@ -80,11 +78,7 @@ export function ProfilePage() {
    * 只是下次再翻到那些资源要重新下载一次。
    *
    * 只清当前账号自己的桶 —— 别的账号的不该由我替他清。
-   *
-   * 图片和视频合在一起清：两个分开的按钮让设置区多两行，
-   * 而用户要的是同一个动作 ——「把占地方的都还给我」。
-   * 视频占得多但不单独给按钮 —— 单独清视频会让用户以为
-   * 清完视频图片还留着，不如一次清干净。
+   * 图片和视频合在一起清：用户要的是同一个动作 ——「把占地方的都还给我」。
    */
   const handleClearCache = async () => {
     try {
@@ -100,8 +94,7 @@ export function ProfilePage() {
   // 选好文件后立刻直传 OSS，拿到地址直接写回后端。
   // 走直传而不是后端中转 —— 图片字节不经过自己的服务器。
   //
-  // 上传即生效，不等「保存」：头像不在编辑表单里，
-  // 指望用户先点编辑再点保存不现实。
+  // 上传即生效，不等「保存」：头像不在编辑表单里。
   const handleAvatarPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     // 重置 input 的值 —— 选同一个文件两次也要能触发 change。
@@ -144,8 +137,7 @@ export function ProfilePage() {
   /**
    * 保存当前正在编辑的字段。
    *
-   * 只提交这一个字段 —— 后端对 mask 里的空值直接拒（INVALID_ARGUMENT），
-   * 所以没改的字段不能放进 mask。
+   * 只提交这一个字段 —— 后端对 mask 里的空值直接拒（INVALID_ARGUMENT）。
    */
   const saveField = async () => {
     if (!editing) return
@@ -209,7 +201,6 @@ export function ProfilePage() {
    * 一行资料。显示态点**值本身**就变输入框，编辑态点「完成」保存。
    *
    * 不要求用户精确点到一个铅笔小图标 —— 直接点文字就行。
-   * 群名那边也是这么做的（点标题变输入框），两边手感一致。
    */
   const renderField = (
     field: Exclude<EditingField, null>,
@@ -262,7 +253,7 @@ export function ProfilePage() {
           <>
             {/*
               值本身就是个按钮 —— 点文字就进编辑。
-              没有值（未设置）时提示用户去填，而不是显示一个空按钮。
+              没有值（未设置）时提示用户去填，不显示一个空按钮。
             */}
             <button
               className={`profile-field-value ${current ? '' : 'is-empty'}`}
@@ -273,9 +264,7 @@ export function ProfilePage() {
             </button>
             {/*
               铅笔图标 —— 明说「这行能改」。
-
               只靠 hover 变色是不够的：不动鼠标的人根本看不出来这里能点。
-              微信、QQ、LinkedIn 的资料页都摆一个常驻的铅笔。
             */}
             <button
               className="profile-field-edit"
@@ -302,9 +291,7 @@ export function ProfilePage() {
 
       {/*
         头图区 —— 大头像 + 昵称 + 用户名。
-
-        头像右下角挂一个「相机」角标：明说「点这里能换头像」，
-        比让用户自己猜大头像可不可点强。
+        头像右下角挂一个「相机」角标：明说「点这里能换头像」。
       */}
       <div className="profile-hero">
         <div className="profile-avatar-wrap">
@@ -332,10 +319,8 @@ export function ProfilePage() {
         <div className="profile-identity">
           {/*
             头像旁边的昵称 —— 直接点就变输入框。
-
             昵称是「我是谁」的主标识，就摆在头像旁边 ——
-            想改昵称的人第一眼看的就是这里，不该还要往下翻到「个人资料」区。
-            「个人资料」区不再重复摆昵称行，这里是**唯一**的昵称编辑入口。
+            想改昵称的人第一眼看的就是这里。这里是**唯一**的昵称编辑入口。
           */}
           {editing === 'nickname-hero' ? (
             <input
@@ -368,9 +353,7 @@ export function ProfilePage() {
               </h2>
               {/*
                 铅笔图标 —— 明说「这里能改」。
-
                 只靠 hover 变色不够：不动鼠标的人根本看不出来昵称能点。
-                微信、QQ、LinkedIn 的资料页都摆一个常驻的铅笔。
               */}
               <button
                 className="profile-field-edit"
@@ -406,12 +389,7 @@ export function ProfilePage() {
 
       {/*
         个人资料区 —— 一行一项，点哪改哪。
-
-        这里**不放昵称** —— 昵称的编辑入口在上面的头图里（头像旁边），
-        摆两份会让人以为要改两处，也多一次同步不一致的机会。
-
-        不用「编辑资料」模式开关，也不在下面再重复显示一遍手机号邮箱。
-        同一份信息在一个地方出现两次，改完不同步就会露馅。
+        这里**不放昵称** —— 昵称的编辑入口在上面的头图里（头像旁边）。
       */}
       <section className="profile-section">
         <h3 className="profile-section-title">个人资料</h3>
@@ -423,9 +401,7 @@ export function ProfilePage() {
 
       {/*
         设置区 —— 带 › 的导航行。
-
-        破坏性操作（退出登录）单独放最后一块，
-        跟常规设置隔开，误触的概率低。
+        破坏性操作（退出登录）单独放最后一块，误触的概率低。
       */}
       <section className="profile-section">
         <h3 className="profile-section-title">设置</h3>
@@ -443,11 +419,6 @@ export function ProfilePage() {
           {/*
             清理本地缓存 —— 看过的聊天图片和视频存在浏览器本地，
             给用户一个自己收回空间的口子。
-
-            图片和视频合成一行：用户要的是同一个动作。
-            数量分别列在标签里，用户想只清一类时看得见差别，
-            但不用为「清视频」点两下。
-
             平时不占地方：有缓存才显示这一行。
           */}
           {(cachedImages > 0 || cachedVideos > 0) && (

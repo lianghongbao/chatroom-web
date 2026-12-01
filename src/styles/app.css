@@ -610,7 +610,15 @@
   flex-shrink: 0;
 }
 
-/* 「⋯」按钮。平时半透明，鼠标移上去才明显 —— 不抢消息的视线。 */
+/*
+  「⋯」入口。
+
+  平时**完全隐藏** —— 每条自己发的消息都挂一个灰点，聊天区看着像撒了一层
+  芝麻，想找的东西反倒被淹没了。鼠标移到消息行上才淡入。
+
+  桌面端还有右键直接开菜单（见 MessageActions），这个按钮主要是给触屏的
+  —— 触屏没有右键，长按它也开菜单。
+*/
 .message-more-btn {
   width: 26px;
   height: 26px;
@@ -619,13 +627,26 @@
   align-items: center;
   justify-content: center;
   color: var(--text-tertiary);
-  opacity: 0.55;
-  transition: opacity var(--transition), background var(--transition), color var(--transition);
+  /* 淡入而不是 display:none —— 保留过渡动画，也保留键盘 Tab 的可达性。 */
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity var(--transition),
+    transform var(--transition),
+    background var(--transition),
+    color var(--transition);
+}
+
+/* 鼠标在消息行上时，入口才浮现。 */
+.message-row:hover .message-more-btn,
+.message-more-btn:focus-visible,
+.message-more-btn.is-active {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .message-more-btn:hover:not(:disabled),
 .message-more-btn.is-active {
-  opacity: 1;
   background: var(--bg-hover);
   color: var(--text-secondary);
 }
@@ -635,19 +656,26 @@
   cursor: not-allowed;
 }
 
-/* 操作菜单。往气泡方向展开 —— 自己的消息在右边，菜单往左开。 */
+/*
+  操作菜单。
+
+  挂在 document.body 上（portal）—— 消息列表在 overflow-y:auto 的容器里，
+  菜单在里面会被裁掉。所以一律 fixed 定位，落点由 JS 给。
+
+  从「⋯」按钮打开时 anchor 为空 —— 用 left/top 兜一个默认位置；
+  右键打开时 anchor 有值，JS 算好坐标夹在视口内。
+*/
 .message-action-menu {
-  position: absolute;
-  top: 50%;
-  right: calc(100% + 6px);
-  transform: translateY(-50%);
-  min-width: 88px;
+  position: fixed;
+  left: 0;
+  top: 0;
+  min-width: 96px;
   padding: 4px;
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
-  z-index: 30;
+  z-index: 100;
 }
 
 .message-action-item {

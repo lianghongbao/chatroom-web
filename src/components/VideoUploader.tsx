@@ -22,11 +22,9 @@ interface VideoUploaderProps {
  * 视频上传按钮。
  *
  * 流程跟图片上传完全一样：签凭证 → 客户端直传 OSS → 把地址提交给后端。
- * 服务端不碰文件字节。
  *
  * 大小上限不写死在前端 —— 签发凭证的回复里带了 max_size，
- * 那是服务端真正强制的那个值（也写进了 OSS policy）。
- * 前端按它做本地校验，只是为了省一次注定失败的直传。
+ * 那是服务端真正强制的那个值。前端按它做本地校验，只是为了省一次注定失败的直传。
  */
 export function VideoUploader({ onUploaded, variant = 'inline' }: VideoUploaderProps) {
   const [uploading, setUploading] = useState(false)

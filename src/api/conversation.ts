@@ -39,12 +39,9 @@ export interface ConversationInfo {
 /**
  * 把后端返回的会话补成「数组字段一定是数组」的形状。
  *
- * **为什么需要这一步**：protojson 对空的 repeated 字段是**整个省略**，不是返 []。
- * 所以后端某个接口没填 member_nicknames 时，前端拿到的就是 undefined ——
- * TS 类型说是 string[]，运行时却是 undefined，类型骗人。
- *
- * 之前踩过：改群头像后用 update 响应替换列表里的会话，那个响应没填成员资料，
- * 聊天面板按下标读 member_nicknames[index] 直接抛 TypeError，整个界面白屏。
+ * protojson 对空的 repeated 字段是整个省略，不是返 []。所以后端某个接口
+ * 没填 member_nicknames 时，前端拿到的就是 undefined —— TS 类型说是 string[]，
+ * 运行时却是 undefined，类型骗人。
  *
  * 兜底放在 API 边界 —— 组件里不用到处判空。
  */
@@ -80,7 +77,6 @@ function normalizeMemberList(m: MemberList): MemberList {
 /**
  * 创建会话。
  *
- * type 是会话类型，member_ids 是成员 uid 列表，name 是群名。
  * 单聊幂等：同一对成员返回同一会话，reused 为 true。
  * member_ids 至少 2 个，服务端会并入调用方自己。
  */
@@ -165,11 +161,7 @@ export async function updateConversation(
   return { ...res, conversation: normalizeConversation(res.conversation) }
 }
 
-/**
- * 群头像直传凭证 —— OSS PostObject 表单。
- *
- * 形状跟 user 服务的 UploadToken 一样，但字段是 group avatar 专用的。
- */
+/** 群头像直传凭证 —— OSS PostObject 表单，字段是 group avatar 专用的。 */
 export interface GroupAvatarUploadToken {
   /** OSS 上传地址，POST 到这里。 */
   host: string
@@ -188,7 +180,7 @@ export interface GroupAvatarUploadToken {
 /**
  * 签发群头像直传凭证。仅群主可调用，单聊不支持。
  *
- * ext 是文件后缀，不带点。后缀不在白名单内时返 400。
+ * ext 是文件后缀，不带点，不在白名单内时返 400。
  *
  * 凭证把 object key 前缀锁死在 group_avatar/<会话ID>/ ——
  * 客户端拿着临时凭证也写不进别的群目录。
@@ -242,7 +234,7 @@ export interface MemberProfile {
 /**
  * 查会话里某个成员的公开资料。
  *
- * 跟 user 服务的 GET /api/user/{id} 区别：**不要求对方「对陌生人可见」** ——
+ * 跟 user 服务的 GET /api/user/{id} 区别：不要求对方「对陌生人可见」——
  * 同在一个会话里就已经互相可见昵称头像了。
  *
  * 调用方和被查的人都必须是该会话的成员，否则后端返 404。

@@ -34,7 +34,6 @@ export const usePresenceStore = create<PresenceState>((set) => ({
  * 订阅在线状态帧。
  *
  * presence 是「某个会话里各成员的状态」，online 是「某个人上下线了」。
- * 网关在别人上下线时也会主动推 online 帧。
  */
 export function attachPresenceStream(): () => void {
   return wsClient.onFrame((frame) => {

@@ -47,7 +47,7 @@ export interface MessageInfo {
   /**
    * 这条消息被读过吗。
    *
-   * 后端 message 服务的 ListMessages 目前**还没填**这个字段，
+   * 后端 message 服务的 ListMessages 目前还没填这个字段，
    * 所以线上拿到的多半是 undefined —— 前端按「未知」处理，不当未读渲染。
    */
   read?: boolean
@@ -56,7 +56,6 @@ export interface MessageInfo {
 /**
  * 发消息。
  *
- * conversationId 是会话 id，content 是正文，type 是消息类型。
  * 调用方必须是会话成员（后端判定）。落库成功后才广播，
  * 所以「收到推送」等价于「已经存下来了」。
  */
@@ -106,8 +105,7 @@ export function getUnreadCount(conversationId?: number) {
 /**
  * 聊天直传凭证 —— OSS PostObject 表单。
  *
- * 图片和视频的凭证结构完全一样，只有签发端点不同，
- * 所以用同一个类型（`ImageUploadToken` 是它的别名）。
+ * 图片和视频的凭证结构完全一样，只有签发端点不同，所以用同一个类型。
  */
 export interface UploadToken {
   /** OSS 上传地址，POST 到这里。 */
@@ -133,7 +131,7 @@ export type VideoUploadToken = UploadToken
 /**
  * 签发聊天图片直传凭证。
  *
- * ext 是文件后缀，不带点。后缀不在后端白名单内时返 400。
+ * ext 是文件后缀，不带点，不在白名单内时返 400。
  *
  * 拿到的 public_url 是 SendMessage(type=Image) 的 content ——
  * 后端会校验这个地址是不是本次签发的对象，外链会被拒。
@@ -145,7 +143,7 @@ export function getImageUploadToken(ext: string): Promise<ImageUploadToken> {
 /**
  * 签发聊天视频直传凭证。
  *
- * ext 是文件后缀，不带点（如 "mp4"）。后缀不在后端白名单内时返 400。
+ * ext 是文件后缀，不带点（如 "mp4"），不在白名单内时返 400。
  *
  * 拿到的 public_url 是 SendMessage(type=Video) 的 content ——
  * 后端会校验这个地址是不是本次签发的对象，外链会被拒。
@@ -160,11 +158,8 @@ export function getVideoUploadToken(ext: string): Promise<VideoUploadToken> {
 /**
  * 撤回一条消息。
  *
- * messageId 是要撤回的消息 id。只有发送者能撤回自己的消息，
- * 且只能在发送后的一小段时间窗内（后端默认 2 分钟）。
- *
- * 幂等：撤回一条已撤回的消息返已撤回状态而不是报错，
- * 所以网络抖动导致重试是安全的。
+ * 只有发送者能撤回自己的消息，且只能在发送后的一小段时间窗内（后端默认 2 分钟）。
+ * 幂等：撤回一条已撤回的消息返已撤回状态而不是报错，网络抖动导致重试是安全的。
  *
  * 返回的是撤回后的消息 —— status 是 Revoked，content 已被后端清空。
  */
@@ -175,8 +170,7 @@ export function revokeMessage(messageId: number): Promise<{ message: MessageInfo
 /**
  * 编辑一条消息的正文。
  *
- * messageId 是要编辑的消息 id，content 是新的正文。
- * 只有发送者能编辑自己的消息，只有**文本**消息能编辑
+ * 只有发送者能编辑自己的消息，只有文本消息能编辑
  * （图片 / 表情 / 视频的 content 是 URL 或表情字符，改了就对不上上传凭证），
  * 且只能在时间窗内（后端默认 2 分钟）。已撤回的消息不能编辑。
  *
@@ -192,8 +186,8 @@ export function editMessage(messageId: number, content: string): Promise<{ messa
 /**
  * 标记一批消息已读。
  *
- * conversationId 是会话 id，upToMessageId 是「读到哪条为止」（含）——
- * 这条及之前的消息都算已读。传 0 表示只更新回执，不定位到具体消息。
+ * upToMessageId 是「读到哪条为止」（含）—— 这条及之前的消息都算已读。
+ * 传 0 表示只更新回执，不定位到具体消息。
  *
  * clearUnread 决定要不要顺手清掉会话级未读角标。不传按 true 处理
  * （后端 proto 里是 optional bool，缺省当 true）。
@@ -223,9 +217,7 @@ export interface ReadReceipt {
 /**
  * 查一条消息的已读回执。
  *
- * conversationId 是会话 id，messageId 是消息 id。
  * 返回读了这条消息的成员列表（uid + 读的时间）和读的人数。
- *
  * 只有会话成员能查 —— 别人不能靠这个端点探测「谁看了这条消息」。
  */
 export function getReadReceipts(

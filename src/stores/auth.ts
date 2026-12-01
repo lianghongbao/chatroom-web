@@ -98,12 +98,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   async updateProfile(input) {
-    // mask 只列真正要改的字段。
-    // 后端对 mask 里的空值直接返 INVALID_ARGUMENT ——
+    // mask 只列真正要改的字段 —— 后端对 mask 里的空值直接返 INVALID_ARGUMENT，
     // 只改昵称时若把 avatar 也列进 mask（值为空），整个请求会被拒。
-    //
-    // phone / email 是例外：空串 = 清空，所以要用 undefined 判断「没传」，
-    // 不能用「是否为空串」。
+    // phone / email 是例外：空串 = 清空，所以要用 undefined 判断「没传」。
     const paths = Object.entries(input)
       .filter(([k, v]) => v !== undefined && (k === 'phone' || k === 'email' || v !== ''))
       .map(([k]) => k)

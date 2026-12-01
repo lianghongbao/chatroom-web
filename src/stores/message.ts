@@ -20,8 +20,7 @@ interface MessageState {
   /**
    * 各消息的已读回执，key 是消息 id。
    *
-   * 消息 id 跨会话唯一 —— 后端消息 id 是全局自增的，
-   * 所以不用按会话分层。
+   * 消息 id 跨会话唯一 —— 后端消息 id 是全局自增的，不用按会话分层。
    */
   receipts: Record<number, { list: ReadReceipt[]; count: number }>
 
@@ -54,9 +53,8 @@ interface MessageState {
 /**
  * 消息按 id 去重。WS 推送和历史拉取可能拿到同一条。
  *
- * 同一条消息被两条来源命中时，**状态已变更的那份优先** ——
- * 撤回 / 编辑过的消息要是被一份「正常」状态的历史消息覆盖，
- * 界面上会看到刚撤回的消息又变回原样。
+ * 状态已变更的那份优先 —— 撤回 / 编辑过的消息要是被一份「正常」状态的
+ * 历史消息覆盖，界面上会看到刚撤回的消息又变回原样。
  */
 function dedupe(messages: MessageInfo[]): MessageInfo[] {
   const byId = new Map<number, MessageInfo>()
@@ -72,8 +70,8 @@ function dedupe(messages: MessageInfo[]): MessageInfo[] {
 /**
  * a 的状态变更是不是比 b 新。
  *
- * 撤回优先于编辑优先于正常 —— 撤回的消息同时也可能带 edited_at
- * （先编辑后撤回），但那时的最终状态是撤回。
+ * 撤回优先于编辑优先于正常 —— 先编辑后撤回的消息同时带 edited_at，
+ * 但那时的最终状态是撤回。
  */
 function isStateNewer(a: MessageInfo, b: MessageInfo): boolean {
   const rank = (m: MessageInfo) => {
@@ -137,8 +135,8 @@ export const useMessageStore = create<MessageState>((set, get) => ({
    * WS 推来一条消息。
    *
    * 撤回和编辑**复用同一个 message 帧** —— 后端广播时带 status，
-   * 客户端按 message_id 找到本地那条消息改状态，
-   * 而不是插一条新消息（插新消息的话列表里会出现两条一样的）。
+   * 客户端按 message_id 找到本地那条消息改状态，而不是插一条新消息
+   * （插新消息的话列表里会出现两条一样的）。
    *
    * 状态缺失按正常处理 —— 网关对老消息可能不带 status。
    */
@@ -161,8 +159,8 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       const list = s.byConversation[cid] ?? []
       const index = list.findIndex((m) => m.id === message.id)
       if (index >= 0) {
-        // 本地已有这条消息 —— 状态变了就就地更新。
-        // 内容以帧里的为准：编辑后广播的是新正文。
+        // 本地已有这条消息 —— 状态变了就就地更新。内容以帧里的为准：
+        // 编辑后广播的是新正文。
         const next = [...list]
         next[index] = { ...next[index], ...message }
         return {
@@ -204,8 +202,8 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   /**
    * ack 到了 —— 把对应的乐观气泡换成真消息。
    *
-   * 网关广播排除发送方，自己发的消息收不到 message 帧，
-   * 所以「谁发的」得靠乐观气泡自己记着 —— ack 里没有 sender_id。
+   * 网关广播排除发送方，自己发的消息收不到 message 帧，所以「谁发的」得靠
+   * 乐观气泡自己记着 —— ack 里没有 sender_id。
    * 取最老的那条乐观气泡：网关按连接顺序处理 chat 帧，ack 也按发送顺序回来，
    * 所以先到的 ack 对应先发的那条。
    */
@@ -243,8 +241,8 @@ export const useMessageStore = create<MessageState>((set, get) => ({
     useConversationStore
       .getState()
       .setPreview(conversationId, messagePreviewText(match.type, match.content), createdAt)
-    // 推进断线补消息的游标 —— 自己发的消息也要计入，
-    // 否则重连时 resume 会拿旧游标，把自己发过的消息再补一遍。
+    // 推进断线补消息的游标 —— 自己发的消息也要计入，否则重连时 resume 会拿旧游标，
+    // 把自己发过的消息再补一遍。
     wsClient.trackForResume(conversationId, messageId)
   },
 
@@ -302,8 +300,7 @@ export const useMessageStore = create<MessageState>((set, get) => ({
     })
     /*
       会话列表的摘要也得跟着变 —— 撤回后内容没了。
-
-      只有这条是**最后一条**时才动摘要 —— 撤的是中间某条的话，
+      只有这条是**最后一条**时才动摘要：撤的是中间某条的话，
       摘要（最后一条消息的预览）根本不受影响。
     */
     if (isLast) {
@@ -409,17 +406,13 @@ export function attachMessageStream(): () => void {
       useMessageStore.getState().receive(data)
       wsClient.trackForResume(data.conversation_id, data.message_id)
       /*
-        同步更新会话列表里的摘要。
-
-        撤回 / 编辑**复用同一个 message 帧** —— 所以这条帧可能是状态变更，
-        不是新消息。这时摘要要跟着变（撤回后显示「[消息已撤回]」，
-        编辑后显示新正文），否则会话列表里留着旧内容。
+        同步更新会话列表里的摘要。撤回 / 编辑**复用同一个 message 帧**，
+        所以这条帧可能是状态变更而非新消息 —— 这时摘要要跟着变
+        （撤回后显示「[消息已撤回]」，编辑后显示新正文），否则列表里留着旧内容。
       */
       const status = data.status ?? MessageStatus.Normal
-      /*
-        只有这条是**最后一条**时才动摘要 —— 撤的是中间某条的话，
-        摘要（最后一条消息的预览）不受影响。
-      */
+      // 只有这条是**最后一条**时才动摘要 —— 撤的是中间某条的话，
+      // 摘要（最后一条消息的预览）不受影响。
       const list = useMessageStore.getState().byConversation[data.conversation_id] ?? []
       const isLast = list.length > 0 && list[list.length - 1].id === data.message_id
       if (isLast) {
@@ -439,10 +432,8 @@ export function attachMessageStream(): () => void {
       useMessageStore.getState().settleAck(data.conversation_id, data.message_id, data.created_at)
     } else if (frame.type === 'error') {
       // 网关拒了这条消息（后端校验没过，比如表情不合法、图片地址非法）。
-      //
-      // 走 WS 发送时 sendChat 是同步返回的 —— 不抛异常，
-      // 所以本地没法知道失败了。气泡会一直挂在「发送中」，
-      // 这里把它撤掉。
+      // 走 WS 发送时 sendChat 是同步返回的、不抛异常，本地没法知道失败，
+      // 气泡会一直挂在「发送中」—— 这里把它撤掉。
       const data = frame.data as ErrorData
       const inflight = wsClient.takeInflightChat()
       if (inflight) {

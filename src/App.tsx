@@ -46,9 +46,7 @@ export default function App() {
   }, [])
 
   // 告诉 Service Worker 现在是谁登录的 —— 图片缓存按用户分桶。
-  //
-  // 放在 App 这一个地方，是因为登录、登出、换账号三种情况都会改 user.id，
-  // 依赖 user.id 一变就重发，漏不掉。
+  // 放在 App 这一个地方，是因为登录、登出、换账号三种情况都会改 user.id。
   useEffect(() => {
     syncImageCacheOwner(user?.id ?? null)
   }, [user?.id])
@@ -69,7 +67,7 @@ export default function App() {
   //
   // 网关收到 resume 帧后**已经把补到的消息以 message 帧推过来了**
   // （见 ws-gateway 的 handleResume），所以这里不用再调 listMessagesSince ——
-  // 多调一次不仅浪费，还会把整个历史从 id 0 拉一遍。
+  // 多调一次还会把整个历史从 id 0 拉一遍。
   // 这里只负责「还有更多就继续发 resume 拉下一批」。
   useEffect(() => {
     return attachResumeHandler(() => {})

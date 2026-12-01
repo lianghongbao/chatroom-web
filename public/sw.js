@@ -1,62 +1,43 @@
 /**
  * 聊天图片 / 视频的本地缓存。
  *
- * 图片和视频存在 OSS/CDN 上，地址每次上传都是新的（object key 里带唯一 id），
- * 同一个地址永远指向同一份内容 —— 缓存多久都不会拿到旧内容。
- *
  * 只拦**跨域**的图片 / 视频请求（OSS / CDN）：
- *   - 应用自己的资源（图标之类）不缓存 —— 开发期改了资源不会被旧缓存挡住
- *   - 同源资源本来就有 HTTP 缓存，用不着在这里再存一份
+ *   - 应用自己的资源不缓存 —— 开发期改了资源不会被旧缓存挡住
+ *   - 同源资源本来就有 HTTP 缓存，用不着再存一份
  *
- * 跨域资源在 Service Worker 里拿到的是 **opaque 响应**：
- *   - status 是 0、ok 是 false，body 也读不到
- *   - 所以**不能**用 res.ok 判断成败 —— 一律当成功存下来；
- *     真加载失败（比如 404）由页面侧的 onError 通知这里删掉
- *   - Chromium 给每条 opaque 响应按 ~8MB 记账（防跨域体积泄漏），
- *     所以条数上限不能大 —— 见 MAX_ENTRIES
+ * 跨域资源在 Service Worker 里是 **opaque 响应**：status 是 0、ok 是 false、
+ * body 读不到。所以不能用 res.ok 判断成败 —— 一律当成功存下来，
+ * 真加载失败（比如 404）由页面侧的 onError 通知这里删掉。
+ * Chromium 给每条 opaque 响应按 ~8MB 记账，所以条数上限不能大。
  *
- * **按用户分桶**：worker 自己不知道现在是谁登录的（它只看到资源请求），
- * 由页面通过 postMessage 告知（见 'owner' 消息）。不同用户的资源进不同的桶，
- * 免得同一台机器上换个账号登录就能命中上一个账号的缓存。
+ * **按用户分桶**：worker 只看到资源请求，不知道现在是谁登录的，
+ * 由页面通过 postMessage 告知（见 'owner' 消息）。
  */
 
 // 缓存名前缀。页面侧（src/utils/imageCache.ts）按这个前缀找缓存。
 const CACHE_PREFIX = 'chatroom-img-'
 
-// 缓存桶的版本号。跟页面侧的 CACHE_VERSION 对齐 ——
-// 分桶是结构性改动，老的 v1 桶（全局一个）不能继续用。
+// 缓存桶的版本号。跟页面侧的 CACHE_VERSION 对齐 —— 改结构就升版本。
 const CACHE_VERSION = 'v2'
 
-// 最多缓存多少个资源。
-//
-// 上限按条数算而不是按字节 —— opaque 响应读不到真实大小。
-// 60 条 × ~8MB 记账 ≈ 480MB 配额占用，手机上还能接受。
+// 最多缓存多少张图。按条数算而不是按字节 —— opaque 响应读不到真实大小。
+// 60 条 × ~8MB 记账 ≈ 480MB 配额。
 const MAX_ENTRIES = 60
 
-// 视频最多缓存多少个。
-//
-// 视频比图片大得多（5MB 上限 vs 10MB，但典型体积差得更远），
-// 而且 <video> 的 Range 请求会命中缓存里的**部分**响应 ——
-// 视频播放是分片拉取的，不是一次性下完。
-//
-// 单独给视频一个桶：视频和图片的淘汰策略不一样
-// （视频占地方，该早点腾；图片小，可以多留）。
+// 视频桶前缀。视频单独一个桶：体积和淘汰策略都跟图片不一样。
 const VIDEO_CACHE_PREFIX = 'chatroom-video-'
 
 // 视频桶的版本号。跟页面侧的 VIDEO_CACHE_VERSION 对齐。
 const VIDEO_CACHE_VERSION = 'v1'
 
-// 最多缓存多少个视频。
-//
-// 比图片少一半 —— 视频占地方。
+// 最多缓存多少个视频。比图片少一半 —— 视频占地方。
 const MAX_VIDEO_ENTRIES = 20
 
 /**
- * 当前登录用户的 uid —— 决定图片进哪个桶。
+ * 当前登录用户的 uid —— 决定资源进哪个桶。
  *
- * 空串表示「没人登录」。这时进来的图片请求**不缓存**：
- * 缓存是按人分的，没人时存进去算谁的？存进一个匿名桶的话，
- * 下一个人登录就会捡到这些图 —— 那正是分桶要避免的事。
+ * 空串表示「没人登录」，这时进来的请求不缓存：
+ * 存进匿名桶的话，下一个人登录就会捡到这些资源。
  */
 let currentOwner = ''
 
@@ -78,10 +59,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // 旧版本缓存删掉 —— 改了缓存逻辑后老数据格式对不上。
-      //
-      // v1 是「全局一个桶」的结构，跟现在的按用户分桶不兼容，
-      // 里面的图属于谁已经分不清了，直接清掉。
+      // 旧版本缓存删掉 —— 缓存结构变了，老数据对不上。
       const names = await caches.keys()
       await Promise.all(
         names
@@ -106,16 +84,9 @@ self.addEventListener('fetch', (event) => {
 
   // 视频 —— 页面用 fetch() 拉的（destination 是 ''）。
   //
-  // 为什么只认 fetch、不认 <video> 的请求（destination 是 'video'）：
-  // Chromium 的媒体加载器会**绕过 Service Worker** 直接发
-  // `Range: bytes=0-` 到网络层 —— 实测同一个页面上，
-  // 失败的视频（404）会走进 SW 的 fetch 事件，成功的视频一次都不进。
-  // 就算拦下来也不对：媒体加载器要能分片的 206 响应，
-  // 而缓存里存的是完整文件，手写 Range 切片容易出
-  // 「Content-Range 对不上」这类难查的问题。
-  //
-  // 所以走另一条路：页面 fetch 整个视频（这个请求一定经过 SW），
-  // 拿到 blob 用 object URL 喂给 <video>。详见 serveVideo 上面的说明。
+  // 不认 <video> 自己的请求（destination 是 'video'）：Chromium 的媒体加载器
+  // 会绕过 Service Worker 直接发 `Range: bytes=0-` 到网络层。
+  // 详见 serveVideo 上面的说明。
   if (isVideoUrl(request)) {
     event.respondWith(serveVideo(request))
   }
@@ -139,9 +110,6 @@ self.addEventListener('message', (event) => {
   }
 
   // 页面通知：「把这个视频缓存下来」。
-  //
-  // 走消息而不是 fetch 事件 —— 媒体的 Range 请求绕过 SW，
-  // 只能由页面主动来取（见 serveVideo 上面的说明）。
   if (data.type === 'cache-video') {
     event.waitUntil(cacheVideo(data.url))
   }
@@ -153,17 +121,14 @@ self.addEventListener('message', (event) => {
  * 为什么不能像图片那样靠 <video> 自己的请求：
  *
  * `<video>` 加载媒体时，Chromium 的媒体加载器会**绕过 Service Worker**
- * 直接发 `Range: bytes=0-` 请求到网络层。实测（tests/image-cache.test.cjs）：
- * 同一个页面上，失败的视频（404）会走进 SW 的 fetch 事件，
- * 成功的视频**一次都不进** —— 请求压根没经过 SW。
+ * 直接发 `Range: bytes=0-` 到网络层 —— 成功的视频一次都不进 SW 的 fetch 事件。
  *
- * 就算把请求拦下来也不对：媒体加载器要的是能分片的 206 响应，
- * 而缓存里存的是完整文件，手写 Range 切片容易出「Content-Range 对不上」
- * 这类难查的问题。
+ * 就算拦下来也不对：媒体加载器要能分片的 206 响应，
+ * 而缓存里存的是完整文件，手写 Range 切片容易出「Content-Range 对不上」。
  *
- * 所以改成另一条路：
- *   1. 页面侧 `fetch(url)` —— **一定**经过 SW 的 fetch 事件，
- *      命中缓存就直接拿本地那份（省流量），没命中就顺便存下来；
+ * 所以走另一条路：
+ *   1. 页面侧 `fetch(url)` —— 一定经过 SW 的 fetch 事件，
+ *      命中缓存就用本地那份，没命中就顺便存下来；
  *   2. 页面拿到 blob 后用 `URL.createObjectURL` 喂给 `<video>`，
  *      播放走本地内存，不碰网络。
  *
@@ -174,7 +139,6 @@ self.addEventListener('message', (event) => {
  *
  * no-cors 拿到的是 **opaque 响应** —— body 读不到，
  * 页面那边 blob() 出来是 0 字节，播不了。
- * 缓存里存的也是那份空 body，下次命中还是空的。
  *
  * cors 模式能拿到完整 body，但要求服务端发 CORS 头。
  * OSS 桶配了 CORS 规则就会带上 `Access-Control-Allow-Origin`
@@ -211,13 +175,8 @@ async function serveVideo(request) {
 
   const response = await fetchVideo(request)
   if (!response) return fetch(request)
-  // opaque 响应**不能存** —— 它的 body 是空的，存进去等于占着配额不干活。
-  //
-  // 更糟的是它会**覆盖掉**已经存好的 cors 响应：
-  // 同一个 URL 先命中缓存（cors 200）就没事，
-  // 但换个页面再取一次时如果 cors 失败退回 no-cors，
-  // opaque 这条就把好数据顶掉了 —— 之后离线打开就是播不出。
-  //
+  // opaque 响应不能存 —— body 是空的，存进去占着配额不干活，
+  // 还会覆盖掉已经存好的 cors 响应，之后离线打开就是播不出。
   // 所以 opaque 只回给页面，不入库。
   if (response.type !== 'opaque') {
     await store(cache, request.url, response.clone(), MAX_VIDEO_ENTRIES)
@@ -335,7 +294,7 @@ async function trim(cache, maxEntries) {
 // 页面通知的清理：把一个坏资源从缓存里删掉。
 async function evict(url) {
   if (!url) return
-  // 坏资源可能存在**别的**用户的桶里 —— 比如换账号后才发现之前那个裂了。
+  // 坏资源可能存在**别的**用户的桶里 —— 比如换账号后才发现在旧账号下裂了。
   // 所有桶都查一遍，别漏。图片桶和视频桶都要查。
   const names = await caches.keys()
   await Promise.all(

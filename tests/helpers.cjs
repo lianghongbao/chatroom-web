@@ -1,8 +1,7 @@
 /**
  * 验收脚本的公共部分。
  *
- * 五个测试脚本原本各自抄了一份 BASE / results / check() / uiRegister() ——
- * 逐字相同，改一处要改五处。现在共用这个模块。
+ * BASE / results / check() / uiRegister() 等在所有测试脚本里通用。
  */
 
 const { chromium } = require('/home/lhb/.npm-global/lib/node_modules/playwright')

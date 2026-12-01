@@ -62,7 +62,7 @@ export function NewChatDialog({
     setCreating(true)
     try {
       const res = await conversationApi.createConversation({
-        // 单聊由成员集合唯一确定，服务端会并入调用方自己
+        // 单聊由成员集合唯一确定，服务端会并入调用方自己。
         type:
           mode === 'group' || selected.length > 1
             ? ConversationType.Group

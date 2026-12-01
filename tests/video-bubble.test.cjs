@@ -21,12 +21,11 @@
  * 气泡里的 <video> 加载失败时会通知 worker 把这条从缓存里踢掉
  * （见 src/components/VideoBubble.tsx 的 onError）。
  *
- * 之前这里塞的是一个「后缀对、内容是乱字节」的假 mp4 ——
- * 浏览器解不了码，<video> 立刻报 error，缓存刚存进去就被踢掉了。
- * 于是断言「视频进了本地缓存桶」永远失败 —— 失败的不是缓存，
- * 是素材。
+ * 所以素材必须是**浏览器真能解码**的 —— 「后缀对、内容是乱字节」不行：
+ * 解不了码 <video> 立刻报 error，缓存刚存进去就被踢掉了，
+ * 断言「视频进了本地缓存桶」失败的就不是缓存，是素材。
  *
- * 所以这里内嵌一个真的 VP8/WebM（973 字节，1 秒，64x64 纯色）。
+ * 这里内嵌一个真的 VP8/WebM（973 字节，1 秒，64x64 纯色）。
  * 用 ffmpeg 生成的：10 帧 JPEG → libvpx → webm。
  *
  * 用法：source tests/chromium-env.sh && node tests/video-bubble.test.cjs

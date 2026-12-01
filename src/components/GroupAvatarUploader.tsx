@@ -1,11 +1,8 @@
 /**
  * 群头像上传器 —— 头像 + 相机角标，点一下就弹系统选择器。
  *
- * 聊天头部和「群聊信息」面板共用这一个组件：
- * 两处的上传逻辑必须一致（同一个凭证端点、同样的校验），
- * 复制两份迟早会走偏。
- *
- * 只有群主能改。非群主渲染的就是个普通头像，没有角标、没有 file input。
+ * 聊天头部和「群聊信息」面板共用这一个组件，两处的上传逻辑必须一致。
+ * 只有群主能改 —— 非群主渲染的就是个普通头像，没有角标、没有 file input。
  */
 import { useRef, useState } from 'react'
 import { Avatar } from './Avatar'
@@ -97,7 +94,7 @@ export function GroupAvatarUploader({
           onClick={isOwner ? () => fileRef.current?.click() : undefined}
           title={isOwner ? (uploading ? '上传中…' : '更换群头像') : undefined}
         />
-        {/* 相机角标 —— 明说「点这里能换头像」，别让用户自己猜。 */}
+        {/* 相机角标 —— 明说「点这里能换头像」。 */}
         {isOwner && (
           <button
             className={`avatar-badge is-${badgeSize}`}

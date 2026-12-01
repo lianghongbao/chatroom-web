@@ -24,7 +24,7 @@ interface ImageUploaderProps {
  * 流程跟群头像一样：签凭证 → 客户端直传 OSS → 把地址提交给后端。
  * 服务端不碰文件字节。
  *
- * 凭证是按 uid 签的（key 前缀锁在 chat_image/<uid>/），跟会话无关 ——
+ * 凭证是按 uid 签的（key 前缀锁在 chat_image/<uid>/），跟会话无关，
  * 所以这里不需要 conversationId。
  */
 export function ImageUploader({ onUploaded, variant = 'inline' }: ImageUploaderProps) {

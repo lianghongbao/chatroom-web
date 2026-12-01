@@ -8,21 +8,14 @@ interface ReadReceiptsProps {
   message: MessageInfo
   /** 当前用户 uid —— 自己的消息才显示回执。 */
   selfId: string
-  /**
-   * 会话里的对方人数 —— 「已读 / 总数」的分母。
-   *
-   * 单聊是 1，群聊是别的成员数。
-   */
+  /** 会话里的对方人数 —— 「已读 / 总数」的分母。单聊是 1，群聊是别的成员数。 */
   peerCount: number
-  /**
-   * 成员 uid → 昵称，用来把回执里的 uid 显示成昵称。
-   */
+  /** 成员 uid → 昵称，用来把回执里的 uid 显示成昵称。 */
   nicknameOf: (userId: string) => string
   /**
    * 这条消息是不是当前要显示回执的那条。
    *
-   * 已读回执是「读到第 N 条」的锚点语义 —— 只有最新一条自己发的消息
-   * 有意义。别的消息不显示回执标记，免得界面上挂一堆拉不到的占位。
+   * 已读回执是「读到第 N 条」的锚点语义 —— 只有最新一条自己发的消息有意义。
    */
   active: boolean
 }
@@ -40,9 +33,7 @@ export function ReadReceipts({ message, selfId, peerCount, nicknameOf, active }:
   const isSingle = peerCount === 1
 
   // 展开时才拉 —— 每条消息都预拉一个请求太浪费。
-  // 最新那条自己发的消息由 ChatPanel 预取，所以这里多半已经有数据。
-  //
-  // 单聊不展开 —— 展开也只有一个人名，没有信息量。所以不拉。
+  // 单聊不展开 —— 展开也只有一个人名，没有信息量，所以不拉。
   useEffect(() => {
     if (!open || !show || isSingle || receipts) return
     void loadReceipts(message.conversation_id, message.id)
@@ -56,11 +47,8 @@ export function ReadReceipts({ message, selfId, peerCount, nicknameOf, active }:
   const allRead = readCount >= peerCount
 
   // 单聊就是一行字，没有可展开的内容 —— 用 span 不是 button。
-  //
-  // 颜色跟群聊不一样：单聊的「已读 / 未读」只是两个字，
-  // 不需要强调 —— 用跟「未读」一样的弱化灰就够。
-  // 绿色留给群聊那种带数字的「2/5 已读」，那里颜色才有信息量
-  // （一眼能看出还有谁没读）。
+  // 颜色也跟群聊不一样：单聊的「已读 / 未读」只是两个字，用弱化灰就够；
+  // 绿色留给群聊那种带数字的「2/5 已读」，那里颜色才有信息量。
   if (isSingle) {
     return (
       <div className="read-receipts">

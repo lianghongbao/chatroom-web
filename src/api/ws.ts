@@ -32,7 +32,7 @@ export interface MessageData {
   /**
    * 消息状态 1=正常 2=已撤回 3=已编辑。
    *
-   * 撤回和编辑都走**同一个** message 帧广播 —— 客户端按 message_id
+   * 撤回和编辑都走同一个 message 帧广播 —— 客户端按 message_id
    * 找到本地那条消息改状态，不插新消息。字段缺失按正常处理。
    */
   status?: number
@@ -55,7 +55,7 @@ export interface OnlineData {
   online: boolean
 }
 
-/** presence 帧载荷。members 是 uid → 是否在线 的映射（后端是 map[string]bool）。 */
+/** presence 帧载荷。members 是 uid → 是否在线 的映射。 */
 export interface PresenceData {
   members: Record<string, boolean>
 }
@@ -95,11 +95,7 @@ const MAX_RESUME_ROUNDS = 20
 type FrameHandler = (frame: ServerFrame) => void
 type StatusHandler = (status: 'connecting' | 'open' | 'closed') => void
 
-/**
- * WS 连接封装。
- *
- * 断线自动重连（指数退避）；重连成功后对每个活跃会话发 resume 帧补消息。
- */
+/** WS 连接封装。断线自动重连（指数退避）；重连成功后对每个活跃会话发 resume 帧补消息。 */
 export class WsClient {
   private ws: WebSocket | null = null
   private handlers = new Set<FrameHandler>()
@@ -318,11 +314,7 @@ export class WsClient {
 /** 全局单例 —— 一个浏览器只需要一条 WS 连接。 */
 export const wsClient = new WsClient()
 
-/**
- * 消费 resume_result：还有更多就继续发 resume 补。
- *
- * 补消息的轮次上限，避免后端一直 has_more 时把客户端拖进死循环。
- */
+/** 消费 resume_result：还有更多就继续发 resume 补。轮次上限避免死循环。 */
 export function attachResumeHandler(onResumed: (data: ResumeData) => void): () => void {
   let rounds = 0
   return wsClient.onFrame((frame) => {

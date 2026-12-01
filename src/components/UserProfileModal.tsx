@@ -29,9 +29,7 @@ export function UserProfileModal({
   const [error, setError] = useState('')
 
   // 打开时拉一次资料。
-  //
-  // 关掉再打开换一个人时要先清空 —— 否则弹窗里显示的是上一个人的资料，
-  // 等新请求返回才替换，中间那一瞬是错的数据。
+  // 关掉再打开换一个人时要先清空 —— 否则弹窗里显示的是上一个人的资料。
   useEffect(() => {
     if (!open || !userId) return
     setProfile(null)

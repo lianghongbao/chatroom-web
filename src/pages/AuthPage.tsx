@@ -9,9 +9,7 @@ import { checkUsernameAvailable, normalizeAvailable } from '../api/user'
  * 用户名校验状态。
  *
  * idle = 没查过；checking = 在查；ok = 没人占用；taken = 已被占用。
- *
- * ok 虽然不显示任何提示，但状态还是要留着 —— 提交时用它判断
- * 「已知被占用」直接拦掉，不用再发一次请求。
+ * ok 虽然不显示提示，但提交时用它直接拦掉「已知被占用」，不用再发一次请求。
  */
 type UsernameState = 'idle' | 'checking' | 'ok' | 'taken'
 
@@ -33,8 +31,7 @@ const PHONE_LENGTH = 11
  * 校验注册表单。返回第一条错误信息，全对返 null。
  *
  * 跟后端 biz 层的 validateUsername / validatePassword / validatePhone 对齐 ——
- * 前端先拦一道是为了即时反馈，后端那道才是权威（前端能改）。
- *
+ * 前端先拦一道是为了即时反馈，后端那道才是权威。
  * 只在注册模式校验：登录时密码规则由后端判定（老账号可能用老规则注册的）。
  */
 function validateRegister(
@@ -79,7 +76,7 @@ export function AuthPage() {
   const error = useAuthStore((s) => s.error)
   const clearError = useAuthStore((s) => s.clearError)
 
-  // 防抖定时器。存进 ref 是因为 onChange 闭包里不能读到「最新的」定时器 id。
+  // 防抖定时器。存进 ref 是因为 onChange 闭包里读不到「最新的」定时器 id。
   const timerRef = useRef<number | null>(null)
   // 请求序号。每次发请求记一个号，回来时只认当前号 ——
   // 否则连续输入时后发的响应可能先到，早到的旧响应会覆盖新结论。
@@ -88,11 +85,10 @@ export function AuthPage() {
   const switchMode = (next: 'login' | 'register') => {
     setMode(next)
     clearError()
-    // 登录页不校验用户名，切过去时把结论清掉，免得登录页上显示「用户名已被占用」。
+    // 登录页不校验用户名，切过去时把结论清掉。
     setNameState('idle')
-    // 确认密码只在注册模式有 —— 切走时清掉，切回来时是空的。
+    // 确认密码和校验错误都是注册模式专属的。
     setConfirmPassword('')
-    // 校验错误也是注册模式专属的。
     setFieldErrors({})
     if (timerRef.current) {
       window.clearTimeout(timerRef.current)
@@ -129,7 +125,7 @@ export function AuthPage() {
       if (seq !== seqRef.current) return
       setNameState('idle')
       // 校验失败**不弹 toast**：限频（USER_RATE_LIMITED）之类的问题不该打扰用户，
-      // 真正提交时后端会再拦一次，那次才值得提示。
+      // 真正提交时后端会再拦一次。
       void err
     }
   }, [])
@@ -175,7 +171,6 @@ export function AuthPage() {
   /**
    * 失焦时校验单个字段。
    *
-   * field 是字段名，value 是该字段的值，check 是这条规则的具体判据。
    * 判据不过就记一条错误，通过就清掉 —— 让错误跟着输入实时消失。
    */
   const validateField = (field: string, value: string, check: (v: string) => string | null) => {
@@ -255,7 +250,7 @@ export function AuthPage() {
             />
             {/*
               只在出错时提示 —— 「用户名可用」「检查中…」这种成功反馈不显示。
-              用户只关心「有没有问题」，可用是默认状态，不必特意告诉他。
+              用户只关心「有没有问题」，可用是默认状态。
               */}
             {mode === 'register' &&
               (fieldErrors.username ? (

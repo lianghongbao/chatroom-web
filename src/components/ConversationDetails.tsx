@@ -54,8 +54,7 @@ export function ConversationDetails({
   useEffect(() => {
     if (!open) return
     setLoading(true)
-    // 换会话时先清空 —— 否则弹窗里显示的是上一个会话的成员，
-    // 等新请求返回才替换掉，中间那一瞬是错的数据。
+    // 换会话时先清空 —— 否则弹窗里显示的是上一个会话的成员。
     setMembers({ member_ids: [], member_nicknames: [], member_avatars: [] })
     conversationApi
       .listMembers(conversation.id)
@@ -163,9 +162,7 @@ export function ConversationDetails({
             <div className="details-group-header">
               {/*
                 群头像 + 群名在这里**也能改** —— 跟聊天头部是同一套组件。
-
-                用户是从「群聊信息」这个弹窗进来的，光在这里放个不能点的头像，
-                他根本不知道头像能换。所以两处都要给入口。
+                用户是从「群聊信息」弹窗进来的，光放个不能点的头像他不知道能换。
               */}
               <GroupAvatarUploader
                 conversation={conversation}
@@ -246,8 +243,8 @@ export function ConversationDetails({
               <div className="details-actions">
                 {isOwner ? (
                   <>
-                    {/* 改群名 / 换群头像在聊天头部直接点着改 ——
-                        这里只留低频操作（转让、解散）。 */}
+                    {/* 这里只留低频操作（转让、解散）——
+                        改群名 / 换群头像在聊天头部直接点着改。 */}
                     <button
                       className="btn btn-ghost btn-block"
                       onClick={() => setTransferOpen(true)}

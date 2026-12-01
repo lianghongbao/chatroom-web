@@ -33,7 +33,6 @@ export function FriendsPage({ onStartChat }: FriendsPageProps) {
    * 展开了「⋯」菜单的好友。
    *
    * 好友列表里每一行都摆「发消息 / 删除」两个按钮太吵了 ——
-   * 微信、QQ、Telegram 都是「点头像/点整行 = 发消息」，
    * 其余操作收进「⋯」菜单里，鼠标移上去才出现。
    *
    * 存 uid 而不是整行对象：同一好友可能同时出现在「好友」和「申请」两个 tab，
@@ -66,7 +65,7 @@ export function FriendsPage({ onStartChat }: FriendsPageProps) {
   /**
    * 点菜单外面就收起菜单。
    *
-   * 没有这个的话菜单会一直挂着，直到用户点「⋯」自己关掉 —— 挡着别人的头像。
+   * 没有这个的话菜单会一直挂着，直到用户点「⋯」自己关掉。
    */
   const menuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -131,7 +130,6 @@ export function FriendsPage({ onStartChat }: FriendsPageProps) {
   /**
    * 查人。uid 是 UUIDv7 字符串，用户记不住 —— 加好友时用用户名或手机号找。
    * 输入全数字 11 位按手机号查，否则按用户名查，用户不用管填的是哪种。
-   * 查不到就把状态摆出来，别让用户猜是不是自己输错了。
    */
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -219,7 +217,6 @@ export function FriendsPage({ onStartChat }: FriendsPageProps) {
                 {/*
                   整行就是「发消息」——
                   好友列表的主功能是开聊，不是管理，所以主操作应该占满整行可点区域。
-                  键盘用户用 Tab 聚焦后按 Enter 也能触发。
                 */}
                 <button
                   className="friend-main"
@@ -236,8 +233,7 @@ export function FriendsPage({ onStartChat }: FriendsPageProps) {
                 </button>
 
                 {/*
-                  「⋯」收着次要操作。删除是破坏性的，藏在菜单里比摆在行尾安全 ——
-                  微信、Telegram、Discord 都是这么做的。
+                  「⋯」收着次要操作。删除是破坏性的，藏在菜单里比摆在行尾安全。
                 */}
                 <div className="friend-menu-wrap" ref={menuFor === friend.friend_id ? menuRef : undefined}>
                   <button
@@ -396,7 +392,7 @@ export function FriendsPage({ onStartChat }: FriendsPageProps) {
         </form>
       </Modal>
 
-      {/* 删除好友要确认 —— 删了就没了，不能像以前那样一个「删除」按钮直接生效。 */}
+      {/* 删除好友要确认 —— 删了就没了。 */}
       <Modal
         open={removing !== null}
         title="删除好友"

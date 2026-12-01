@@ -3,8 +3,7 @@
  *
  * 聊天头部和「群聊信息」面板共用。渲染成什么样由调用方决定
  * （头部是 h2，面板里是 h3），所以这里用 render prop 把内容交出去。
- *
- * 只有群主能改。非群主渲染的就是个纯展示的标题。
+ * 只有群主能改 —— 非群主渲染的就是个纯展示的标题。
  */
 import { useEffect, useRef, useState } from 'react'
 import { toast } from '../utils/toast'
@@ -130,9 +129,7 @@ export function GroupNameEditor({
       </span>
       {/*
         铅笔图标 —— 明说「群名能改」。
-
-        只靠 hover 变色不够：不动鼠标的人根本看不出来这里能点，
-        会以为群名是只读的。微信、QQ、LinkedIn 都摆一个常驻的铅笔。
+        只靠 hover 变色不够：不动鼠标的人根本看不出来这里能点。
       */}
       {isOwner && (
         <button

@@ -1,8 +1,8 @@
 /** 消息气泡。 */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Avatar } from './Avatar'
 import { ImageLightbox } from './ImageLightbox'
-import { MessageActions } from './MessageActions'
+import { MessageActions, type MessageActionsHandle } from './MessageActions'
 import { ReadReceipts } from './ReadReceipts'
 import { VideoBubble } from './VideoBubble'
 import type { MessageInfo } from '../api/message'
@@ -62,12 +62,29 @@ export function MessageBubble({
   const revoked = status === MessageStatus.Revoked
   const edited = status === MessageStatus.Edited
 
+  /*
+    右键菜单的句柄。菜单本身在 MessageActions 里渲染（它要贴着自己那侧的
+    按钮），但右键事件发生在整条消息上 —— 这里把坐标转交过去。
+  */
+  const actionsRef = useRef<MessageActionsHandle>(null)
+
+  // 右键自己的消息 → 直接开菜单。别人的消息不拦，让浏览器出原生菜单。
+  const onRowContextMenu = (e: React.MouseEvent) => {
+    if (!isSelf || revoked) return
+    e.preventDefault()
+    actionsRef.current?.openAt(e.clientX, e.clientY)
+  }
+
   return (
-    <div className={`message-row ${isSelf ? 'is-self' : 'is-peer'}`}>
+    <div
+      className={`message-row ${isSelf ? 'is-self' : 'is-peer'}`}
+      onContextMenu={onRowContextMenu}
+    >
       <div className="message-avatar-slot">
         {showHeader && (
           <Avatar
-            src={isSelf ? undefined : avatar}
+            /* 自己的头像不给点，但照样显示 —— 「不能点」用 onClick 表达就够了。 */
+            src={avatar}
             name={isSelf ? '我' : (nickname ?? '')}
             size={36}
             onClick={isSelf ? undefined : onAvatarClick}
@@ -142,7 +159,7 @@ export function MessageBubble({
       </div>
 
       {/* 自己的消息才给「⋯」菜单。乐观气泡不给 —— 还没落库，撤不了。 */}
-      {!pending && <MessageActions message={message} selfId={selfId} />}
+      {!pending && <MessageActions ref={actionsRef} message={message} selfId={selfId} />}
 
       {isImage && !revoked && <ImageLightbox src={preview} onClose={() => setPreview('')} />}
     </div>

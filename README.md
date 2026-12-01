@@ -174,6 +174,7 @@ chatroom-web/
 │   ├── video-bubble.test.cjs     # 视频气泡验收（真实 UI 全流程）
 │   ├── cdn-video-cache.test.cjs  # 视频缓存验收（对着真实 CDN）
 │   ├── profile-page.test.cjs     # 资料页验收
+│   ├── message-actions.test.cjs  # 撤回 / 编辑入口验收
 │   └── chromium-env.sh           # 验收环境准备
 ├── index.html                    # Vite 入口 HTML
 ├── vite.config.ts                # 构建配置与后端代理规则
@@ -252,6 +253,7 @@ node tests/group-avatar.test.cjs    # 群头像
 node tests/image-cache.test.cjs     # 图片 / 视频缓存
 node tests/video-bubble.test.cjs    # 视频气泡（真实 UI 全流程）
 node tests/cdn-video-cache.test.cjs # 视频缓存（对着真实 CDN，要带 VIDEO_URL）
+node tests/message-actions.test.cjs # 撤回 / 编辑入口
 ```
 
 有断言失败时退出码为 1。`group-avatar` 依赖真实的 OSS 上传和 CDN 刷新，

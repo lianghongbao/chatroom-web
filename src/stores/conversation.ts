@@ -14,7 +14,7 @@ interface ConversationState {
    * 各会话的最后一条消息摘要，key 是 conversation id。
    *
    * conversation 服务的 ConversationInfo.last_message 一直是空的
-   * （后端没跨服务查 message），所以这里自己从 message 服务拉一次。
+   * （后端不跨服务查 message），所以这里自己从 message 服务拉一次。
    */
   previews: Record<string, { text: string; at: number }>
   loading: boolean
@@ -71,8 +71,8 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
   },
 
   async loadPreviews(conversations) {
-    // 每个会话拉最新一条。列表页要显示摘要，但 conversation 服务不提供
-    // last_message —— 只能自己问 message 服务。
+    // 每个会话拉最新一条 —— conversation 服务不提供 last_message，
+    // 只能自己问 message 服务。
     await Promise.all(
       conversations.map(async (conversation) => {
         try {

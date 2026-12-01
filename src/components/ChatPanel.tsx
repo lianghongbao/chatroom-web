@@ -19,9 +19,8 @@ import { toast } from '../utils/toast'
 import { errorMessage } from '../utils/errors'
 
 /**
- * 空列表的共享常量。
- *
- * selector 里返回新数组会让 zustand v5 判定状态一直在变，于是无限重渲染。
+ * 空列表的共享常量 —— selector 里返回新数组会让 zustand v5 判定状态一直在变，
+ * 于是无限重渲染。
  */
 const EMPTY_MESSAGES: MessageInfo[] = []
 
@@ -36,8 +35,6 @@ interface ChatPanelProps {
 
 export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPanelProps) {
   const selfId = useAuthStore((s) => s.user?.id ?? '')
-  // 空数组用模块级常量 —— 每次 selector 里写 [] 会每次返回新引用，
-  // zustand 的 getSnapshot 判定「变了」，于是无限重渲染。
   const messages = useMessageStore((s) => s.byConversation[conversation.id] ?? EMPTY_MESSAGES)
   const pending = useMessageStore((s) => s.pending[conversation.id] ?? EMPTY_MESSAGES)
   const hasMore = useMessageStore((s) => s.hasMore[conversation.id] ?? false)
@@ -56,10 +53,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
   /*
    * 工具栏面板开合。
    *
-   * 只有一个面板能开着 —— 表情和「+」号是两个独立的浮层，
-   * 同时开的话会叠在一起（表情面板更宽，把「+」面板整个盖住）。
-   * 所以用一个值表示「当前开着哪个」，null 表示都没开。
-   *
+   * 只有一个面板能开着 —— 表情和「+」号是两个独立的浮层，同时开会叠在一起。
    * 关闭只由「点外面」触发，不靠鼠标移开 —— 见 ComposerTools 的说明。
    */
   const [openPanel, setOpenPanel] = useState<'emoji' | 'attachment' | null>(null)
@@ -75,10 +69,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
       : undefined
   /*
     会话里的对方人数 —— 已读回执的「已读 / 总数」要拿它做分母。
-
-    单聊是 1 个人。群聊是成员数减一（去掉自己）。
-    member_ids 可能是 undefined（protojson 会把空 repeated 整个省略），
-    所以要兜成 0。
+    单聊是 1 个人，群聊是成员数减一（去掉自己）。
   */
   const peerCount = Math.max(0, (conversation.member_ids?.length ?? 0) - 1)
 
@@ -116,10 +107,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
     记录已读回执 —— 「读到哪条为止」。
 
     跟上面的 markReadApi 是两回事：那个只清会话级计数器（角标），
-    这个记逐条的回执（谁在什么时候读了哪几条）。后端把回执存在
-    conversation 服务，message 服务跨进程写。
-
-    依赖最后一条消息 id —— 有新消息进来就把回执推进到那条。
+    这个记逐条的回执。依赖最后一条消息 id —— 有新消息进来就把回执推进到那条。
   */
   const lastMessageId = messages.length > 0 ? messages[messages.length - 1].id : 0
   useEffect(() => {
@@ -133,7 +121,6 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
     预取「最后一条自己发的消息」的已读回执。
 
     回执是「读到第 N 条」的锚点语义 —— 真正有意义的只有最新那条。
-    不预取的话，界面上会一直显示「未读」，点开才拉到真实结果。
   */
   const lastOwnMessageId = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -168,12 +155,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
     }
   }
 
-  /**
-   * 发一条消息。
-   *
-   * content 是正文，type 是消息类型。三种类型走同一条链路 ——
-   * 差别只在 type 字段上。
-   */
+  /** 发一条消息。content 是正文，type 是消息类型。 */
   const dispatchMessage = async (content: string, type: MessageType) => {
     // 先上乐观气泡 —— 网关广播排除发送方，等 ack 才有真实消息落地。
     const tempId = -Date.now()
@@ -189,7 +171,6 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
     try {
       if (wsClient.status === 'open') {
         // 走 WS：网关转发给 message 服务，落库成功才回 ack。
-        //
         // 把 tempId 带上 —— 网关拒了这条消息时回 error 帧，
         // error 帧里没有消息 id，靠这份在途记录才能找到要撤掉的气泡。
         wsClient.sendChat(conversation.id, content, type, tempId)
@@ -289,7 +270,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
   return (
     <section className="chat-panel">
       <header className="chat-header">
-        {/* 群聊的头部是纯展示 —— 改群名和群头像在右上角的「群聊信息」面板里。 */}
+        {/* 群聊的头部是纯展示 —— 改群名和群头像在「群聊信息」面板里。 */}
         {conversation.type === ConversationType.Group ? (
           <>
             <Avatar src={conversation.avatar} name={conversation.name} size={38} />
@@ -366,8 +347,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
       </div>
 
       <footer className="composer">
-        {/* 一行：输入框占满剩余宽度，工具按钮和发送键在右边。
-            跟微信一样 —— 表情和「+」号在输入框右侧并排。 */}
+        {/* 一行：输入框占满剩余宽度，工具按钮和发送键在右边。 */}
         <div className="composer-input-row">
           <textarea
             className="composer-input"
@@ -415,8 +395,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
             </ToolPanelRegion>
           </div>
 
-          {/* 发送键在输入框右边，跟工具按钮并排（微信的位置）。
-              没草稿时是灰的，提示「还没写东西」。 */}
+          {/* 发送键在输入框右边，跟工具按钮并排。 */}
           <button
             className="composer-send"
             onClick={handleSend}

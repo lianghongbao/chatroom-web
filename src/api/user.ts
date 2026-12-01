@@ -26,7 +26,6 @@ export interface LoginReply {
  * 注册。username 必填，nickname 留空回退 username。
  *
  * phone 可选，填了就全局唯一 —— 被别人占用时后端返 409 USER_PHONE_TAKEN。
- *
  * email 可选，不唯一、不校验格式 —— 目前只是个备注字段。
  */
 export function register(
@@ -39,7 +38,6 @@ export function register(
   return post<{ id: string }>('user', '/register', {
     username,
     password,
-    // 后端也会做这个回退，这里先兜一层 —— 少一个字段语义依赖。
     nickname: nickname?.trim() || username,
     phone: phone?.trim() || '',
     email: email?.trim() || '',
@@ -59,10 +57,9 @@ export async function login(username: string, password: string): Promise<LoginRe
  * 查用户名是否可注册。
  *
  * 注册页「失焦就校验重复」用。返回 true 表示没人占用。
- *
  * 不区分大小写 —— 后端 username 存库时已小写化。
  *
- * **返回的是快照，不是承诺**：到真正提交注册时可能被别人抢走，
+ * 返回的是快照，不是承诺：到真正提交注册时可能被别人抢走，
  * 那种情况后端会返 USER_ALREADY_EXISTS，前端照样要处理这个错误。
  *
  * 限频复用注册桶，所以连续校验会把注册额度提前耗光 ——
@@ -75,11 +72,8 @@ export function checkUsernameAvailable(username: string): Promise<{ available: b
 /**
  * 归一化 available。
  *
- * 契约里它是 optional bool，但 JSON 里理论上仍可能缺字段 ——
- * 缺了就当「不可用」，绝不当「可用」。
- *
- * **不能反向**：把 undefined 当 false 是安全的（不让人注册），
- * 当 true 则会把已被占用的用户名放过去。
+ * 契约里它是 optional bool，缺字段时当「不可用」，绝不当「可用」——
+ * 把 undefined 当 true 会把已被占用的用户名放过去。
  */
 export function normalizeAvailable(reply: { available?: boolean } | null): boolean {
   return reply?.available === true
@@ -103,8 +97,7 @@ export function getCurrentUser(): Promise<UserInfo> {
  * 改当前用户资料。
  *
  * update_mask 是 google.protobuf.FieldMask，JSON 形态是 {"paths":[...]}，
- * 不是裸数组 —— 传数组后端会报 CODEC。
- * 不列的字段保持原值。
+ * 不是裸数组 —— 传数组后端会报 CODEC。不列的字段保持原值。
  *
  * phone / email 特殊：空串表示「清空」，跟 nickname / avatar 不同 ——
  * 那两个传空串会被后端判为非法。
@@ -125,11 +118,7 @@ export function updateCurrentUser(input: {
   })
 }
 
-/**
- * 改密。改完会强制登出当前会话。
- *
- * oldPassword 是原密码，newPassword 是新密码，refreshToken 用来作废旧会话。
- */
+/** 改密。改完会强制登出当前会话。refreshToken 用来作废旧会话。 */
 export function changePassword(oldPassword: string, newPassword: string, refreshToken: string) {
   return post('user', '/change_password', {
     old_password: oldPassword,
@@ -171,12 +160,7 @@ export function getUserByPhone(phone: string): Promise<UserInfo> {
   return get<UserInfo>('user', '/lookup/phone', { phone })
 }
 
-/**
- * 查找用户 —— 一个输入框同时支持用户名和手机号。
- *
- * 全是数字且 11 位 → 按手机号查，否则按用户名查。
- * 用户不用管自己填的是哪种。
- */
+/** 查找用户 —— 全是数字且 11 位按手机号查，否则按用户名查。 */
 export function findUser(input: string): Promise<UserInfo> {
   const q = input.trim()
   return isPhone(q) ? getUserByPhone(q) : getUserByUsername(q)
@@ -210,11 +194,7 @@ export function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-/**
- * 签发头像直传凭证。
- *
- * ext 是文件后缀，不带点。后缀不在后端白名单内时返 400。
- */
+/** 签发头像直传凭证。ext 是文件后缀，不带点，不在白名单内时返 400。 */
 export function getUploadToken(ext: string): Promise<UploadToken> {
   return post<UploadToken>('user', '/upload_token', { ext })
 }
@@ -222,12 +202,8 @@ export function getUploadToken(ext: string): Promise<UploadToken> {
 /**
  * 检查文件大小有没有超出凭证给的上限。
  *
- * maxSize 是上限字节数，<= 0 表示不限。
- *
- * 返回超限时的提示文案，没超限返 null —— 调用方直接弹提示即可。
- *
- * label 是文件种类的名字（「图片」「视频」「头像」），拼进提示文案里 ——
- * 不传时按「文件」处理。
+ * maxSize 是上限字节数，<= 0 表示不限。返回超限时的提示文案，
+ * 没超限返 null —— 调用方直接弹提示即可。
  */
 export function checkFileSize(fileSize: number, maxSize: number, label = '文件'): string | null {
   if (maxSize > 0 && fileSize > maxSize) {
@@ -254,12 +230,8 @@ export interface OssUploadToken {
 /**
  * 把文件直传到 OSS。
  *
- * token 是签发凭证，file 是要上传的文件。
- *
  * 走 PostObject 表单上传 —— policy 里的 content-length-range 由 OSS 服务端强制，
- * 超限的请求根本不会落盘。
- *
- * 返回上传后的公开访问地址。
+ * 超限的请求根本不会落盘。返回上传后的公开访问地址。
  */
 export async function uploadToOSS(token: OssUploadToken, file: File): Promise<string> {
   const form = new FormData()
@@ -276,9 +248,8 @@ export async function uploadToOSS(token: OssUploadToken, file: File): Promise<st
     body: form,
   })
   if (!res.ok) {
-    // 超限时 OSS 返 400 EntityTooLarge，body 里有原因。
-    // 客户端本地已经拦过一道，能到这里说明文件是中途才超限的
-    // （比如用户换了个更大的文件）。
+    // 超限时 OSS 返 400 EntityTooLarge。客户端本地已经拦过一道，
+    // 能到这里说明文件是中途才超限的（比如用户换了个更大的文件）。
     throw new Error(`上传失败 (${res.status})`)
   }
   return token.public_url
