@@ -32,6 +32,13 @@ interface MessageState {
   receive: (data: MessageData) => void
   /** 加一条乐观气泡，message.id 用负数当临时 id。 */
   addPending: (conversationId: number, message: MessageInfo) => void
+  /**
+   * 改一条乐观气泡的正文。
+   *
+   * 图片 / 视频上传走的是「先出气泡、后台传」：
+   * 气泡里先放本地 blob 地址（立刻能看），传完了换成 OSS 上的真地址。
+   */
+  updatePending: (conversationId: number, messageId: number, content: string) => void
   /** 撤掉一条乐观气泡。 */
   removePending: (conversationId: number, messageId: number) => void
   /** ack 到了 —— 把乐观气泡换成真消息。 */
@@ -184,6 +191,17 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       pending: {
         ...s.pending,
         [conversationId]: [...(s.pending[conversationId] ?? []), message],
+      },
+    }))
+  },
+
+  updatePending(conversationId, messageId, content) {
+    set((s) => ({
+      pending: {
+        ...s.pending,
+        [conversationId]: (s.pending[conversationId] ?? []).map((m) =>
+          m.id === messageId ? { ...m, content } : m,
+        ),
       },
     }))
   },

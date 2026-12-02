@@ -1,19 +1,31 @@
-/** 聊天图片上传 —— 签凭证 → 直传 OSS → 拿回地址。 */
+/**
+ * 聊天图片上传 —— 选完立刻出预览，后台直传 OSS。
+ *
+ * 原来的流程是「传完才发消息」，弱网下界面上好几秒没动静，
+ * 用户以为卡死了。现在选完文件就先把本地预览交给调用方（气泡立刻出现），
+ * 直传在后台跑。
+ */
 import { useRef, useState } from 'react'
 import { getImageUploadToken } from '../api/message'
 import type { ImageUploadToken } from '../api/message'
-import { checkFileSize, fileExt, uploadToOSS } from '../api/user'
+import { checkFileSize, uploadToOSS } from '../api/user'
 import { toast } from '../utils/toast'
 import { errorMessage } from '../utils/errors'
+import { createPreview, extensionOf } from '../utils/mediaUpload'
+import type { UploadingMedia } from '../utils/mediaUpload'
 
 interface ImageUploaderProps {
-  /** 图片上传成功后回调。传的是 OSS 上的公开地址。 */
-  onUploaded: (url: string) => void
+  /**
+   * 选中文件后立刻回调 —— 带本地预览地址，气泡马上出现。
+   *
+   * 传完 OSS 后同一个回调还会来一次，那次带的是真地址。
+   */
+  onPicked: (media: UploadingMedia) => void
   /**
    * 按钮形态。
    *
    * `inline` —— 工具栏里的小图标按钮。
-   * `panel`  —— 「+」号面板里的图标 + 文字，微信的样式。
+   * `panel` —— 「+」号面板里的图标 + 文字，微信的样式。
    */
   variant?: 'inline' | 'panel'
 }
@@ -21,13 +33,10 @@ interface ImageUploaderProps {
 /**
  * 图片上传按钮。
  *
- * 流程跟群头像一样：签凭证 → 客户端直传 OSS → 把地址提交给后端。
- * 服务端不碰文件字节。
- *
  * 凭证是按 uid 签的（key 前缀锁在 chat_image/<uid>/），跟会话无关，
  * 所以这里不需要 conversationId。
  */
-export function ImageUploader({ onUploaded, variant = 'inline' }: ImageUploaderProps) {
+export function ImageUploader({ onPicked, variant = 'inline' }: ImageUploaderProps) {
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -37,20 +46,34 @@ export function ImageUploader({ onUploaded, variant = 'inline' }: ImageUploaderP
     e.target.value = ''
     if (!file) return
 
+    // 本地预览 —— 气泡立刻出现。
+    //
+    // 放在签凭证**之前**：签凭证是一次网络往返，弱网下也要等几百毫秒。
+    // 先把气泡摆出来，用户马上能看到自己选的那张图，
+    // 后面的签凭证 + 直传都在后台跑。
+    const media = createPreview(file)
+    onPicked(media)
+
     setUploading(true)
     try {
-      const ext = fileExt(file.name)
+      const ext = extensionOf(file.name)
       const token: ImageUploadToken = await getImageUploadToken(ext)
-      // 上传前先按后端给的额度拦一道 —— 别浪费一次注定失败的直传。
+
+      // 超限的文件别白传一趟 —— 但气泡已经摆出来了，
+      // 失败时下面会把这条撤掉。
       const tooBig = checkFileSize(file.size, token.max_size, '图片')
       if (tooBig) {
         toast(tooBig, 'error')
+        onPicked({ ...media, previewUrl: '', file })
         return
       }
+
       const url = await uploadToOSS(token, file)
-      onUploaded(url)
+      onPicked({ ...media, previewUrl: url })
     } catch (err) {
       toast(errorMessage(err, '图片上传失败'), 'error')
+      // 上传失败 —— 这条预览就作废了，调用方会把它撤掉。
+      onPicked({ ...media, previewUrl: '', file })
     } finally {
       setUploading(false)
     }

@@ -8,7 +8,7 @@ import { getRefreshToken } from '../api/client'
 import * as userApi from '../api/user'
 import { errorMessage } from '../utils/errors'
 import { formatFullDateTime } from '../utils/format'
-import { clearImageCache, clearVideoCache, imageCacheCount, videoCacheCount } from '../utils/imageCache'
+import { clearImageCache, clearVideoCache, imageCacheCount, onCacheChanged, videoCacheCount } from '../utils/imageCache'
 
 /**
  * 正在就地编辑的字段。null = 没有字段在编辑。
@@ -54,19 +54,40 @@ export function ProfilePage() {
   // 头像旁边的昵称输入框。
   const nickInputRef = useRef<HTMLInputElement>(null)
 
-  // 进来时数一下缓存里有多少张图、几个视频。
+  // 数一下缓存里有多少张图、几个视频。
+  //
   // 依赖 user.id —— 缓存按用户分桶，换账号后数字要跟着换。
+  //
+  // 同时订阅「缓存变了」通知：worker 存进去一条视频、图片缓存被淘汰掉一条，
+  // 都会通知页面。少了这个订阅，数字就是进页面那一刻的快照 ——
+  // 用户在会话里看完视频，回资料页数字还是老的，看起来像缓存没生效。
   useEffect(() => {
-    imageCacheCount(user?.id)
-      .then(setCachedImages)
-      .catch(() => {
-        // 数不出来就不显示数字，不影响别的功能。
-      })
-    videoCacheCount(user?.id)
-      .then(setCachedVideos)
-      .catch(() => {
-        // 同上。
-      })
+    let cancelled = false
+
+    const refresh = () => {
+      imageCacheCount(user?.id)
+        .then((n) => {
+          if (!cancelled) setCachedImages(n)
+        })
+        .catch(() => {
+          // 数不出来就不显示数字，不影响别的功能。
+        })
+      videoCacheCount(user?.id)
+        .then((n) => {
+          if (!cancelled) setCachedVideos(n)
+        })
+        .catch(() => {
+          // 同上。
+        })
+    }
+
+    refresh()
+    const unsubscribe = onCacheChanged(refresh)
+
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
   }, [user?.id])
 
   if (!user) return null

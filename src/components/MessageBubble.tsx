@@ -54,6 +54,13 @@ export function MessageBubble({
   const isImage = message.type === MessageType.Image
   const isEmoji = message.type === MessageType.Emoji
   const isVideo = message.type === MessageType.Video
+  /*
+    媒体还在上传 —— 内容是本地 blob 地址，还没换成 OSS 上的真地址。
+
+    这时候气泡显示的是本地预览，底下转圈说明「还在传」，
+    不是「消息还没发出去」。
+  */
+  const isUploading = pending && message.content.startsWith('blob:')
   // 点图放大。空串表示没打开大图。
   const [preview, setPreview] = useState('')
 
@@ -116,6 +123,8 @@ export function MessageBubble({
                 onError —— 加载失败（404 / 对象被删）时把这条从本地缓存里踢掉。
                 跨域图片在 Service Worker 里读不到状态码，
                 一次 404 会被当成「成功」缓存下来，之后每次打开都是裂图。
+
+                blob 地址是本地的（上传中的预览），不会 404 —— 别去动缓存。
               */}
               <img
                 className="bubble-image"
@@ -123,8 +132,19 @@ export function MessageBubble({
                 alt="图片消息"
                 loading="lazy"
                 decoding="async"
-                onError={() => evictImage(message.content)}
+                onError={() => {
+                  if (!message.content.startsWith('blob:')) evictImage(message.content)
+                }}
               />
+              {/*
+                上传中 —— 盖一层半透明 + 转圈，表示「图已经在了，还在传」。
+                blob 地址是本地文件，不存在加载失败，所以不监听 onError。
+              */}
+              {isUploading && (
+                <span className="bubble-media-uploading">
+                  <span className="bubble-media-spinner" />
+                </span>
+              )}
             </button>
           ) : isEmoji ? (
             <span className="bubble-emoji-text">{message.content}</span>
@@ -141,7 +161,9 @@ export function MessageBubble({
           )}
         </div>
         <div className="message-meta">
-          {pending && <span className="message-status">发送中</span>}
+          {/* 媒体还在传 —— 说「上传中」，不是「发送中」。 */}
+          {isUploading && <span className="message-status">上传中</span>}
+          {pending && !isUploading && <span className="message-status">发送中</span>}
           {edited && <span className="message-edited">已编辑</span>}
           <span className="message-time">{formatMessageTime(message.created_at)}</span>
         </div>

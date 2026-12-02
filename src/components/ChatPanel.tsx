@@ -10,6 +10,7 @@ import { useConversationStore } from '../stores/conversation'
 import { usePresenceStore } from '../stores/presence'
 import { wsClient } from '../api/ws'
 import { MessageType, markRead as markReadApi, sendMessage } from '../api/message'
+import type { UploadingMedia } from '../utils/mediaUpload'
 import type { MessageInfo } from '../api/message'
 import type { ConversationInfo } from '../api/conversation'
 import { ConversationType } from '../api/conversation'
@@ -41,6 +42,7 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
   const load = useMessageStore((s) => s.load)
   const loadMore = useMessageStore((s) => s.loadMore)
   const addPending = useMessageStore((s) => s.addPending)
+  const updatePending = useMessageStore((s) => s.updatePending)
   const removePending = useMessageStore((s) => s.removePending)
   const confirm = useMessageStore((s) => s.confirm)
   const markRead = useMessageStore((s) => s.markRead)
@@ -60,6 +62,17 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
   const scrollRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const [atBottom, setAtBottom] = useState(true)
+
+  /*
+    正在上传的媒体 —— File → 那条乐观气泡。
+
+    图片 / 视频走「先出气泡、后台传」：选中文件时先插一条占位气泡，
+    直传完成后把气泡里的 blob 地址换成 OSS 真地址，再发消息。
+
+    认同一张图靠 File 对象 —— 两次回调的 previewUrl 不一样
+    （一次是 blob，一次是 OSS 地址），但 File 是同一个。
+  */
+  const uploadingMedia = useRef(new Map<File, { tempId: number; type: MessageType; previewUrl: string }>())
 
   const title = conversationTitle(conversation, selfId)
   // 单聊里「不是我」的那个成员 —— 在线状态要挂在他身上
@@ -219,30 +232,56 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
     }
   }
 
-  /** 图片传完了 —— 作为图片消息发出去。 */
-  const handleImage = async (url: string) => {
-    if (sending) return
-    setSending(true)
-    try {
-      await dispatchMessage(url, MessageType.Image)
-    } catch {
-      // 图片已经传上去了但消息没发出去 —— 只提示，不重试。
-    } finally {
-      setSending(false)
-    }
-  }
+  /**
+   * 媒体上传 —— 先出气泡，后台传。
+   *
+   * 上传器会回调两次：
+   *   1. 刚选中文件 —— 带本地 blob 地址，气泡立刻出现；
+   *   2. 直传完成 —— 带 OSS 上的真地址，这时才真正发消息。
+   *
+   * 两次回调的 previewUrl 不一样（一个是 blob，一个是 OSS 地址），
+   * 所以认同一张图靠 **File 对象** —— 它两次都是同一个。
+   */
+  const handleMedia = async (media: UploadingMedia, type: MessageType) => {
+    const entry = uploadingMedia.current.get(media.file)
 
-  /** 视频传完了 —— 作为视频消息发出去。 */
-  const handleVideo = async (url: string) => {
-    if (sending) return
-    setSending(true)
-    try {
-      await dispatchMessage(url, MessageType.Video)
-    } catch {
-      // 视频已经传上去了但消息没发出去 —— 只提示，不重试。
-    } finally {
-      setSending(false)
+    // 上传失败 —— previewUrl 是空串。把占位气泡撤掉。
+    if (!media.previewUrl) {
+      if (entry) {
+        removePending(conversation.id, entry.tempId)
+        uploadingMedia.current.delete(media.file)
+      }
+      return
     }
+
+    // 第二阶段：直传完了 —— 把占位气泡换成真地址，然后发消息。
+    if (entry) {
+      uploadingMedia.current.delete(media.file)
+      // blob 地址占着内存，用不上了就释放。
+      URL.revokeObjectURL(entry.previewUrl)
+      // 占位气泡的内容换成真地址 —— 界面上不用闪一下空白。
+      updatePending(conversation.id, entry.tempId, media.previewUrl)
+      // 撤掉占位气泡，换成一条正常的乐观气泡（走正常的 ack 流程）。
+      removePending(conversation.id, entry.tempId)
+      try {
+        await dispatchMessage(media.previewUrl, type)
+      } catch {
+        // 媒体已经传上去了但消息没发出去 —— 只提示，不重试。
+      }
+      return
+    }
+
+    // 第一阶段：刚选中文件 —— 插一条占位气泡，本地预览立刻能看。
+    const tempId = -Date.now()
+    addPending(conversation.id, {
+      id: tempId,
+      conversation_id: conversation.id,
+      sender_id: selfId,
+      type,
+      content: media.previewUrl,
+      created_at: Math.floor(Date.now() / 1000),
+    })
+    uploadingMedia.current.set(media.file, { tempId, type, previewUrl: media.previewUrl })
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -390,7 +429,10 @@ export function ChatPanel({ conversation, onOpenDetails, onOpenProfile }: ChatPa
                 onToggle={() => setOpenPanel((v) => (v === 'attachment' ? null : 'attachment'))}
               />
               {openPanel === 'attachment' && (
-                <AttachmentPanel onImage={handleImage} onVideo={handleVideo} />
+                <AttachmentPanel
+                  onImage={(m) => handleMedia(m, MessageType.Image)}
+                  onVideo={(m) => handleMedia(m, MessageType.Video)}
+                />
               )}
             </ToolPanelRegion>
           </div>

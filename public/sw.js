@@ -60,12 +60,18 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       // 旧版本缓存删掉 —— 缓存结构变了，老数据对不上。
+      //
+      // 图片桶和视频桶都要清 —— 只清图片桶的话，改了视频缓存结构之后
+      // 老视频桶会一直留在那儿，占着配额，里面的数据还跟新结构对不上。
       const names = await caches.keys()
-      await Promise.all(
-        names
-          .filter((n) => n.startsWith(CACHE_PREFIX) && !n.startsWith(`${CACHE_PREFIX}${CACHE_VERSION}-`))
-          .map((n) => caches.delete(n)),
+      const stale = names.filter(
+        (n) =>
+          // 图片桶：前缀对但版本号不对的。
+          (n.startsWith(CACHE_PREFIX) && !n.startsWith(`${CACHE_PREFIX}${CACHE_VERSION}-`)) ||
+          // 视频桶：同上。
+          (n.startsWith(VIDEO_CACHE_PREFIX) && !n.startsWith(`${VIDEO_CACHE_PREFIX}${VIDEO_CACHE_VERSION}-`)),
       )
+      await Promise.all(stale.map((n) => caches.delete(n)))
       await self.clients.claim()
     })(),
   )
@@ -180,6 +186,7 @@ async function serveVideo(request) {
   // 所以 opaque 只回给页面，不入库。
   if (response.type !== 'opaque') {
     await store(cache, request.url, response.clone(), MAX_VIDEO_ENTRIES)
+    await notifyCacheChanged()
   }
   return response
 }
@@ -227,6 +234,7 @@ async function serveImage(request) {
   // opaque 响应（跨域资源）status 为 0、ok 为 false —— 只能靠 type 区分。
   if (response.type === 'opaque' || response.ok) {
     await store(cache, request, response.clone(), MAX_ENTRIES)
+    await notifyCacheChanged()
   }
   return response
 }
@@ -271,6 +279,32 @@ async function cacheVideo(url) {
   if (response.type === 'opaque') return
 
   await store(cache, url, response.clone(), MAX_VIDEO_ENTRIES)
+  await notifyCacheChanged()
+}
+
+/**
+ * 告诉所有打开的页面「缓存变了」。
+ *
+ * 资料页上那个「清理缓存（N 图 · M 视频）」的数字是数出来的，
+ * 不通知的话就是进页面那一刻的快照 —— 用户在会话里看视频，
+ * 回到资料页数字还是老的，看起来像「缓存没生效」。
+ *
+ * 用 BroadcastChannel：worker 和页面是同一个 origin，能通。
+ * 也顺带 postMessage 一次给当前聚焦的页面 ——
+ * BroadcastChannel 在 worker 刚激活、页面还没订阅时可能漏掉。
+ */
+async function notifyCacheChanged() {
+  const clients = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })
+  for (const client of clients) {
+    client.postMessage({ type: 'cache-changed' })
+  }
+  try {
+    const channel = new BroadcastChannel('chatroom-cache')
+    channel.postMessage({ type: 'cache-changed' })
+    channel.close()
+  } catch {
+    // BroadcastChannel 不可用 —— postMessage 那条路已经发出去了。
+  }
 }
 
 /**
@@ -309,4 +343,5 @@ async function evict(url) {
         await cache.delete(url)
       }),
   )
+  await notifyCacheChanged()
 }

@@ -105,6 +105,44 @@ export async function videoCacheCount(userId: string | null | undefined): Promis
 }
 
 /**
+ * 订阅「缓存变了」的通知。
+ *
+ * worker 存进去一条视频、图片缓存淘汰掉一条之后会通知页面。
+ * 资料页上那个「清理缓存（N 图 · M 视频）」靠这个保持实时 ——
+ * 不订阅的话数字就是进页面那一刻的快照，用户看完视频回来数字还是老的，
+ * 看起来像缓存没生效。
+ *
+ * 返回取消订阅的函数。
+ */
+export function onCacheChanged(handler: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+
+  // 页面直接收到的 worker 消息。
+  const onMessage = (event: MessageEvent) => {
+    if ((event.data as { type?: string } | undefined)?.type === 'cache-changed') handler()
+  }
+  navigator.serviceWorker?.addEventListener('message', onMessage)
+
+  // worker 用 BroadcastChannel 发的 —— 页面和 worker 同一个 origin，能通。
+  let channel: BroadcastChannel | null = null
+  const onChannelMessage = (event: MessageEvent) => {
+    if ((event.data as { type?: string } | undefined)?.type === 'cache-changed') handler()
+  }
+  try {
+    channel = new BroadcastChannel('chatroom-cache')
+    channel.addEventListener('message', onChannelMessage)
+  } catch {
+    // BroadcastChannel 不可用 —— 只靠 postMessage 那条路。
+  }
+
+  return () => {
+    navigator.serviceWorker?.removeEventListener('message', onMessage)
+    channel?.removeEventListener('message', onChannelMessage)
+    channel?.close()
+  }
+}
+
+/**
  * 清空本地图片缓存 —— **只清这个用户自己的**。
  *
  * 别的用户的缓存留着 —— 那是别人的聊天记录里的图，当前用户没理由也不能替他清。

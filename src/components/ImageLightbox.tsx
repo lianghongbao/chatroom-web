@@ -37,7 +37,10 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
         alt="图片"
         // 大图跟气泡用的是同一个地址 —— 正常情况下直接命中本地缓存。
         // 万一加载失败，把这条从缓存里清掉，别留个永久裂图。
-        onError={() => evictImage(src)}
+        // blob 地址是本地的（上传中的预览），不涉及缓存。
+        onError={() => {
+          if (!src.startsWith('blob:')) evictImage(src)
+        }}
         // 点图本身也关 —— 用户想的是「看完了，点一下回去」。
         onMouseDown={(e) => e.stopPropagation()}
       />

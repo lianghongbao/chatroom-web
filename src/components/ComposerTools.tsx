@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { ImageUploader } from './ImageUploader'
 import { VideoUploader } from './VideoUploader'
+import type { UploadingMedia } from '../utils/mediaUpload'
 
 /**
  * 工具栏面板的宿主。
@@ -110,15 +111,15 @@ export function AttachmentPanel({
   onImage,
   onVideo,
 }: {
-  /** 图片传完。 */
-  onImage: (url: string) => void
-  /** 视频传完。 */
-  onVideo: (url: string) => void
+  /** 选中的图片（本地预览 + 后台直传）。 */
+  onImage: (media: UploadingMedia) => void
+  /** 选中的视频（本地预览 + 后台直传）。 */
+  onVideo: (media: UploadingMedia) => void
 }) {
   return (
     <div className="composer-attachment-panel">
-      <ImageUploader onUploaded={onImage} variant="panel" />
-      <VideoUploader onUploaded={onVideo} variant="panel" />
+      <ImageUploader onPicked={onImage} variant="panel" />
+      <VideoUploader onPicked={onVideo} variant="panel" />
     </div>
   )
 }

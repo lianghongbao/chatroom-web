@@ -20,7 +20,21 @@ export function VideoBubble({ src }: VideoBubbleProps) {
   // 空串 = 还没加载出来；null = 加载失败（退回原始地址）。
   const [playUrl, setPlayUrl] = useState<string | null>(null)
 
+  /*
+    还在上传 —— src 是本地 blob 地址。
+
+    这时候不能走 fetch 那条路：blob: 不是 http(s) 地址，
+    fetch 它会失败，而且也不该进缓存（还没传到 OSS 上）。
+    直接把 blob 地址交给 <video> 播。
+  */
+  const isLocal = src.startsWith('blob:')
+
   useEffect(() => {
+    if (isLocal) {
+      setPlayUrl(src)
+      return
+    }
+
     let cancelled = false
 
     void loadVideo(src).then((url) => {
@@ -36,7 +50,7 @@ export function VideoBubble({ src }: VideoBubbleProps) {
     return () => {
       cancelled = true
     }
-  }, [src])
+  }, [src, isLocal])
 
   return (
     <video
@@ -48,8 +62,12 @@ export function VideoBubble({ src }: VideoBubbleProps) {
       /*
         onError —— 加载失败时把这条从本地缓存里踢掉。跨域资源在 Service Worker 里
         读不到状态码，一次 404 会被当成「成功」缓存下来，之后每次打开都播不出。
+
+        blob 地址是本地的，不会 404 —— 别去动缓存。
       */
-      onError={() => evictImage(src)}
+      onError={() => {
+        if (!isLocal) evictImage(src)
+      }}
     />
   )
 }
